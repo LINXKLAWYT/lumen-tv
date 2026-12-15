@@ -188,6 +188,15 @@ class TV:
             out = out.decode("utf-8", "replace")
         return (out or "").replace("\r", "")
 
+    def sh_bytes(self, cmd, timeout=30):
+        """One shell command whose output is binary (a screenshot)."""
+        if not self.dev:
+            raise TvError("No hay conexión con la TV.")
+        try:
+            return self.dev.shell(cmd, read_timeout_s=float(timeout), decode=False) or b""
+        except Exception as e:
+            raise TvError(f"La TV dejó de responder ({e})")
+
     def prop(self, name):
         return self.sh(f"getprop {name}").strip()
 

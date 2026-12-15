@@ -23,6 +23,8 @@
       <button data-go="extras" data-need="tv"><span class="num">5</span>Extras</button>
       <button data-go="restore" data-need="tv"><span class="num">6</span>Restaurar</button>
       <button data-go="close"><span class="num">7</span>Cerrar ADB</button>
+      <div class="navsep"></div>
+      <button data-go="remote" data-need="tv"><span class="num">🎮</span>Mando y vista</button>
     </nav>
     <div class="spacer"></div>
     <div class="foot">
@@ -208,6 +210,42 @@
             <div class="row mt"><input class="field" id="chkhost" placeholder="IP de la TV" style="flex:1"><input class="field" id="chkport" value="5555" style="width:88px"></div>
             <div class="row mt"><button class="btn primary" id="portbtn">Comprobar</button></div>
             <div id="portres"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ REMOTE ============ -->
+      <section class="page" id="p-remote" data-title="Mando y vista">
+        <p class="lead">Lo que se ve ahora en la tele, y un mando para controlarla desde aquí. También funcionan las flechas
+          del teclado, Intro (OK) y Retroceso (Atrás).</p>
+        <div class="remote-grid">
+          <div class="card rise">
+            <div class="screen" id="screen">
+              <img id="live" alt="Pantalla de la tele">
+              <div class="screen-msg" id="screenmsg"><span class="spin big"></span><span>Conectando con la pantalla…</span></div>
+            </div>
+            <div class="row mt">
+              <div class="sw on" id="livesw"></div><span>En directo</span>
+              <span class="faint" id="livestamp"></span>
+              <div style="flex:1"></div>
+              <button class="btn ghost" id="snapbtn">Capturar ahora</button>
+            </div>
+          </div>
+          <div class="card rise remote">
+            <div class="rrow"><button class="rbtn" data-k="power" title="Encender / apagar">⏻</button><div style="flex:1"></div>
+              <button class="rbtn" data-k="input" title="Entradas">⇄</button><button class="rbtn" data-k="settings" title="Ajustes">⚙</button></div>
+            <div class="dpad">
+              <button class="d up" data-k="up" aria-label="Arriba">▲</button>
+              <button class="d left" data-k="left" aria-label="Izquierda">◀</button>
+              <button class="d ok" data-k="ok">OK</button>
+              <button class="d right" data-k="right" aria-label="Derecha">▶</button>
+              <button class="d down" data-k="down" aria-label="Abajo">▼</button>
+            </div>
+            <div class="rrow center"><button class="rbtn wide" data-k="back">↩ Atrás</button><button class="rbtn wide" data-k="home">⌂ Inicio</button><button class="rbtn" data-k="menu" title="Menú">☰</button></div>
+            <div class="rrow center"><button class="rbtn" data-k="rew" title="Retroceder">⏪</button><button class="rbtn" data-k="play" title="Reproducir / pausa">⏯</button><button class="rbtn" data-k="ff" title="Avanzar">⏩</button></div>
+            <div class="rrow center"><button class="rbtn" data-k="voldown" title="Bajar volumen">🔉</button><button class="rbtn" data-k="mute" title="Silencio">🔇</button><button class="rbtn" data-k="volup" title="Subir volumen">🔊</button></div>
+            <div class="row mt"><input class="field" id="typetext" placeholder="Escribir en la tele…" style="flex:1"><button class="btn" id="typebtn">Enviar</button></div>
+            <div class="faint mt">Útil para buscar en YouTube o Netflix sin el teclado de la pantalla.</div>
           </div>
         </div>
       </section>

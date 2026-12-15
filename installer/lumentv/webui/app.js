@@ -125,6 +125,7 @@
     if (id === "clean" && state.tv && !state.loaded.clean) loadClean();
     if (id === "launcher" && state.tv) loadLauncher();
     if (id === "close" && state.tv) $("#chkhost").value = $("#chkhost").value || state.tv.host;
+    if (id === "remote") { screenMsg("<span class='spin big'></span><span>Conectando con la pantalla…</span>"); liveLoop(); }
   }
 
   document.addEventListener("click", function (e) {
@@ -258,8 +259,12 @@
       html += "<div class='group' data-g='" + g.k + "'><h4>" + esc(g.t) + " <span class='tag'>" + rows.length + "</span></h4><div class='card' style='padding:6px'>";
       rows.forEach(function (r) {
         var i = state.rows.indexOf(r);
-        html += "<div class='pkg' data-i='" + i + "' data-g='" + g.k + "'><div class='sw" + (r.checked ? " on" : "") + "'></div><div><div class='nm mono'>" +
-          esc(r.pkg) + "</div><div class='why'>" + esc(r.why) + "</div>" + (r.group ? "<div class='fam'>" + esc(r.group_label) + "</div>" : "") + "</div></div>";
+        var what = r.desc || r.why || "";
+        html += "<div class='pkg' data-i='" + i + "' data-g='" + g.k + "'><div class='sw" + (r.checked ? " on" : "") + "'></div><div>" +
+          "<div class='nm'>" + esc(r.name) + "</div>" +
+          (what ? "<div class='why'>" + esc(what) + "</div>" : "") +
+          "<div class='meta'>" + (r.group ? "<span class='fam'>" + esc(r.group_label) + "</span> · " : "") + esc(r.reason) +
+          " · <span class='mono'>" + esc(r.pkg) + "</span></div></div></div>";
       });
       html += "</div></div>";
     });
@@ -285,7 +290,7 @@
     var q = $("#search").value.trim().toLowerCase();
     $$(".pkg").forEach(function (el) {
       var r = state.rows[+el.getAttribute("data-i")], g = el.getAttribute("data-g");
-      var ok = (!q || (r.pkg + " " + r.why).toLowerCase().indexOf(q) >= 0) &&
+      var ok = (!q || (r.name + " " + r.pkg + " " + (r.desc || "") + " " + r.why).toLowerCase().indexOf(q) >= 0) &&
         (state.filter === "all" || (state.filter === "rec" && g === "rec") || (state.filter === "fam" && g === "fam") || (state.filter === "on" && r.checked));
       el.classList.toggle("hide", !ok);
     });
@@ -311,7 +316,7 @@
         closeModal(true);
         state.loaded.clean = false; loadClean();
         var kept = r.kept.length ? "<details class='mt'><summary class='muted' style='cursor:pointer'>" + r.kept.length + " mantenidos por seguridad</summary><div class='mt'>" +
-          r.kept.map(function (k) { return "<div class='faint'><span class='mono'>" + esc(k.pkg) + "</span> — " + esc(k.why) + "</div>"; }).join("") + "</div></details>" : "";
+          r.kept.map(function (k) { return "<div class='faint'><b>" + esc(k.name || k.pkg) + "</b> — " + esc(k.why) + "</div>"; }).join("") + "</div></details>" : "";
         $("#cleanres").innerHTML = "<div class='result ok mt'><span class='big'>✨</span><div style='flex:1'><b>" + r.done.length +
           " paquetes desactivados</b><div class='faint'>Prueba Inicio, Entradas y Ajustes con el mando. Luego reinicia para comprobar que todo sigue igual.</div>" + kept +
           "</div><button class='btn' id='rebootbtn'>Reiniciar y comprobar</button><button class='btn primary' data-go='launcher'>Siguiente →</button></div>";
@@ -465,6 +470,67 @@
       });
     }).catch(quiet);
   });
+
+  /* ------------------------------------------------------------ remote control and live view */
+  var live = { on: true, busy: false, timer: null, soon: null };
+  function screenMsg(html) {
+    var m = $("#screenmsg");
+    if (html) { m.innerHTML = html; m.classList.remove("hide"); } else m.classList.add("hide");
+  }
+  function capture() {
+    if (live.busy || state.page !== "remote" || !state.tv) return;
+    live.busy = true;
+    api("screen").then(function (url) {
+      var img = $("#live");
+      if (url) {
+        var pre = new Image();
+        pre.onload = function () { img.src = url; img.classList.add("on"); screenMsg(null); };
+        pre.src = url;
+        $("#livestamp").textContent = "· " + new Date().toLocaleTimeString("es-ES");
+      } else {
+        img.classList.remove("on");
+        screenMsg("<span style='font-size:34px'>🔒</span><b>La tele no deja capturar esta imagen</b><span>Pasa con las entradas HDMI, la TV en directo y algunas apps protegidas (Netflix). El mando sigue funcionando.</span>");
+      }
+    }).catch(function (e) {
+      if (e.message !== "busy") screenMsg("<span style='font-size:30px'>⚠️</span><span>" + esc(e.message) + "</span>");
+    }).finally(function () { live.busy = false; });
+  }
+  function liveLoop() {
+    clearTimeout(live.timer);
+    if (state.page !== "remote") return;
+    if (live.on) capture();
+    live.timer = setTimeout(liveLoop, 1800);
+  }
+  function captureSoon() {
+    clearTimeout(live.soon);
+    live.soon = setTimeout(function () { $("#screen").classList.remove("flash"); void $("#screen").offsetWidth; $("#screen").classList.add("flash"); capture(); }, 450);
+  }
+  function press(k, el, long) {
+    if (el) { el.classList.add("hit"); setTimeout(function () { el.classList.remove("hit"); }, 160); }
+    api("key", k, !!long).then(captureSoon).catch(function (e) { toast(e.message, "err"); });
+  }
+  $$("[data-k]").forEach(function (b) {
+    var t = null, longDone = false;
+    b.addEventListener("pointerdown", function () { longDone = false; t = setTimeout(function () { longDone = true; press(b.getAttribute("data-k"), b, true); }, 600); });
+    b.addEventListener("pointerup", function () { clearTimeout(t); if (!longDone) press(b.getAttribute("data-k"), b, false); });
+    b.addEventListener("pointerleave", function () { clearTimeout(t); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (state.page !== "remote" || modalResolve || e.target.closest("input")) return;
+    var map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "ok", Backspace: "back",
+                Home: "home", "+": "volup", "-": "voldown", " ": "play", m: "mute" };
+    var k = map[e.key]; if (!k) return;
+    e.preventDefault();
+    press(k, $("[data-k='" + k + "']"));
+  });
+  $("#livesw").addEventListener("click", function () { live.on = !live.on; this.classList.toggle("on", live.on); if (live.on) capture(); });
+  $("#snapbtn").addEventListener("click", function () { capture(); });
+  function sendText() {
+    var v = $("#typetext").value; if (!v.trim()) return;
+    api("text", v).then(function () { $("#typetext").value = ""; toast("Texto enviado a la tele.", "ok"); captureSoon(); }).catch(function (e) { toast(e.message, "err"); });
+  }
+  $("#typebtn").addEventListener("click", sendText);
+  $("#typetext").addEventListener("keydown", function (e) { if (e.key === "Enter") sendText(); });
 
   /* ------------------------------------------------------------ log drawer and start */
   $("#logbtn").addEventListener("click", function () { $("#log").classList.toggle("on"); this.classList.toggle("on"); });

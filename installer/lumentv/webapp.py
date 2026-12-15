@@ -214,7 +214,8 @@ class Api:
             self._progress("clean", total, total, "Guardando…")
             core.settle(self._tv, self._log)
             self._probe = core.probe(self._tv)
-            return {"done": done, "kept": [{"pkg": k, "why": v} for k, v in kept.items()]}
+            from . import names
+            return {"done": done, "kept": [{"pkg": k, "name": names.friendly(k)[0], "why": v} for k, v in kept.items()]}
         return self._run(work)
 
     def reboot_check(self):
@@ -299,10 +300,13 @@ class Api:
             pkgs = set(p["user_apps"]) | {x for x in p["installed"] - p["disabled"]
                                          if catalog.consent_group(x)[0] == "streaming" or x in APP_NAMES}
             pkgs.discard(core.LUMEN_PKG)
+            from . import names
             from . import safety
             # Keyboards and other system pieces are not apps anyone opens from a dock.
             pkgs = {x for x in pkgs if not safety.is_needed(x) or x == "com.android.vending"}
-            apps = sorted(({"pkg": x, "name": app_name(x)} for x in pkgs), key=lambda a: a["name"].lower())
+            def label(x):
+                return APP_NAMES.get(x) or (names.KNOWN[x][0] if x in names.KNOWN else app_name(x))
+            apps = sorted(({"pkg": x, "name": label(x)} for x in pkgs), key=lambda a: a["name"].lower())
             return {"apps": apps}
         return self._run(work)
 
@@ -311,6 +315,61 @@ class Api:
             self._need_tv()
             cfg = {"dock_apps": [str(a) for a in apps], "columns": max(4, min(7, int(columns)))}
             core.push_theme(self._tv, cfg, self._log)
+            return None
+        return self._run(work)
+
+    # ------------------------------------------------------------ remote control and live view
+
+    KEYS = {
+        "up": "DPAD_UP", "down": "DPAD_DOWN", "left": "DPAD_LEFT", "right": "DPAD_RIGHT", "ok": "DPAD_CENTER",
+        "back": "BACK", "home": "HOME", "menu": "MENU", "volup": "VOLUME_UP", "voldown": "VOLUME_DOWN",
+        "mute": "VOLUME_MUTE", "power": "POWER", "input": "TV_INPUT", "play": "MEDIA_PLAY_PAUSE",
+        "settings": "SETTINGS", "del": "DEL", "enter": "ENTER", "rew": "MEDIA_REWIND", "ff": "MEDIA_FAST_FORWARD",
+    }
+
+    def screen(self):
+        """The TV's screen as a PNG data URL, or null when the TV gives an empty picture (HDMI, protected video).
+        Never waits behind a long task: with the connection busy it answers 'busy' and the page tries again."""
+        if not self._lock.acquire(blocking=False):
+            return {"ok": False, "error": "busy"}
+        try:
+            if not self._tv:
+                return {"ok": False, "error": "Primero conecta con la TV."}
+            data = self._tv.sh_bytes("screencap -p", timeout=20)
+            # Some shells turn \n into \r\n in binary output; a PNG starts with \x89PNG\r\n\x1a\n.
+            if data[:4] != b"\x89PNG" and b"\x89PNG" in data[:64]:
+                data = data[data.index(b"\x89PNG"):]
+            if data[:8] == b"\x89PNG\r\r\n" or (b"\r\n" in data[:16] and data[4:8] == b"\r\r\n\x1a"):
+                data = data.replace(b"\r\n", b"\n")
+            if len(data) < 1000 or data[:4] != b"\x89PNG":
+                return {"ok": True, "data": None}
+            import base64
+            return {"ok": True, "data": "data:image/png;base64," + base64.b64encode(data).decode("ascii")}
+        except TvError as e:
+            return {"ok": False, "error": str(e)}
+        finally:
+            self._lock.release()
+
+    def key(self, name, long=False):
+        def work():
+            self._need_tv()
+            code = self.KEYS.get(str(name))
+            if not code:
+                raise TvError("Tecla desconocida.")
+            self._tv.sh(f"input keyevent {'--longpress ' if long else ''}KEYCODE_{code}", timeout=15)
+            return None
+        return self._run(work)
+
+    def text(self, value):
+        def work():
+            self._need_tv()
+            t = str(value)[:200]
+            # input text: spaces as %s; anything the shell could read as syntax is left out.
+            safe = "".join(ch for ch in t if ch.isalnum() or ch in " .,-_@:/?!+=#")
+            safe = safe.replace(" ", "%s")
+            if not safe:
+                raise TvError("Escribe letras o números.")
+            self._tv.sh(f"input text '{safe}'", timeout=20)
             return None
         return self._run(work)
 

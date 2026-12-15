@@ -227,9 +227,11 @@ header.topbar .sp { flex: 1; }
 .group h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 4px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
 .pkg { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 13px 16px; border-radius: 14px; border: 1px solid transparent; transition: background .2s, border-color .2s; }
 .pkg:hover { background: var(--glass); border-color: var(--line); }
-.pkg .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.pkg .nm { font-weight: 600; font-size: 15.5px; }
+.pkg .meta { margin-top: 3px; color: var(--faint); font-size: 12px; }
+.pkg .meta .mono { font-size: 11px; opacity: .8; }
 .pkg .why { color: var(--dim); font-size: 13.5px; }
-.pkg .fam { color: var(--warn); font-size: 12.5px; }
+.pkg .fam { color: var(--warn); }
 .pkg.hide { display: none; }
 .dock { position: fixed; left: 286px; right: 34px; bottom: 22px; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 22px; border-radius: 18px;
   background: rgba(18,18,26,.82); border: 1px solid var(--line-2); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 20px 50px -20px #000;
@@ -310,3 +312,35 @@ header.topbar .sp { flex: 1; }
 .result { flex-wrap: wrap; }
 .result > div[style*="flex:1"] { min-width: 260px; }
 .result .mono { word-break: break-all; }
+
+/* ---------- remote and live view ---------- */
+.navsep { height: 1px; margin: 10px 12px; background: var(--line); }
+.remote-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.screen { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; border: 1px solid #23232d;
+  box-shadow: 0 30px 60px -30px #000, 0 0 0 6px #0b0b10; }
+.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s var(--ease); }
+.screen img.on { opacity: 1; }
+.screen-msg { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
+  color: var(--dim); text-align: center; padding: 20px; transition: opacity .3s; }
+.screen-msg.hide { opacity: 0; pointer-events: none; }
+.spin.big { width: 30px; height: 30px; border-width: 3px; display: inline-block; border-radius: 50%; border: 3px solid rgba(255,255,255,.2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+.screen.flash::after { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 2px var(--accent) inset; animation: fl .5s var(--ease) both; pointer-events: none; }
+@keyframes fl { from { opacity: 1; } to { opacity: 0; } }
+.remote { display: flex; flex-direction: column; gap: 14px; }
+.rrow { display: flex; gap: 10px; align-items: center; }
+.rrow.center { justify-content: center; }
+.rbtn { min-width: 52px; height: 46px; padding: 0 14px; border-radius: 15px; border: 1px solid var(--line-2); background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+  cursor: pointer; font-size: 16px; transition: transform .12s var(--ease), background .2s, box-shadow .2s; }
+.rbtn:hover { background: rgba(255,255,255,.14); }
+.rbtn:active, .rbtn.hit, .d:active, .d.hit { transform: scale(.92); box-shadow: 0 0 0 2px rgba(255,59,92,.6) inset, 0 0 18px -4px rgba(255,59,92,.8); }
+.rbtn.wide { min-width: 104px; font-size: 14px; font-weight: 600; }
+.dpad { position: relative; width: 220px; height: 220px; margin: 4px auto; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.1), rgba(255,255,255,.03)); border: 1px solid var(--line-2);
+  box-shadow: 0 20px 40px -20px #000, 0 1px 0 rgba(255,255,255,.08) inset; }
+.d { position: absolute; border: 0; background: transparent; color: var(--dim); cursor: pointer; font-size: 15px; transition: color .2s, transform .12s var(--ease); border-radius: 18px; }
+.d:hover { color: #fff; }
+.d.up { left: 70px; top: 6px; width: 80px; height: 62px; } .d.down { left: 70px; bottom: 6px; width: 80px; height: 62px; }
+.d.left { left: 6px; top: 70px; width: 62px; height: 80px; } .d.right { right: 6px; top: 70px; width: 62px; height: 80px; }
+.d.ok { left: 68px; top: 68px; width: 84px; height: 84px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 17px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 26px -8px rgba(255,59,92,.9); }
+@media (max-width: 1100px) { .remote-grid { grid-template-columns: 1fr; } }

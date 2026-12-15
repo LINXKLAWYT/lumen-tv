@@ -9,7 +9,7 @@ import os
 import re
 import sys
 
-from . import safety
+from . import names, safety
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -154,22 +154,25 @@ def suggest(installed, user_apps, best=None):
         if p in user_apps or safety.never(p):
             continue
         group, label = consent_group(p)
-        why = None
+        why = None        # the tested list's own note (usually English)
+        reason = None     # why it is proposed, in Spanish
         if best is not None and p in best.active:
-            why = best.active[p] or "en la lista probada de tu modelo"
+            why, reason = best.active[p], "En la lista probada de tu modelo"
         elif best is not None and p in best.optional:
-            why = best.optional[p] or "opcional en la lista de tu modelo"
+            why, reason = best.optional[p], "Opcional en la lista de tu modelo"
         elif counts.get(p, 0) >= 2:
-            why = notes.get(p) or f"desactivado en {counts[p]} TV probadas"
+            why, reason = notes.get(p), f"Desactivado en {counts[p]} teles probadas"
         elif TRACKING_RE.search(p):
-            why = "su nombre indica rastreo, estadísticas o publicidad"
+            reason = "Su nombre indica rastreo, estadísticas o publicidad"
         elif group:
-            why = label
-        if not why:
+            reason = label
+        if not reason:
             continue
         # Ticked only when this model's tested list disables it, or the name says tracking/ads, or
         # (with no tested list) nearly every tested TV disables it. Everything else is the owner's call.
         checked = group is None and ((best is not None and p in best.active) or bool(TRACKING_RE.search(p))
                                      or (best is None and counts.get(p, 0) >= 8))
-        rows.append({"pkg": p, "why": why, "checked": bool(checked), "group": group, "group_label": label})
+        name, desc = names.friendly(p)
+        rows.append({"pkg": p, "name": name, "desc": desc, "why": why or "", "reason": reason,
+                     "checked": bool(checked), "group": group, "group_label": label})
     return rows
