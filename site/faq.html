@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preguntas frecuentes · Lumen TV</title>
+  <meta name="description" content="Respuestas sobre Lumen TV: compatibilidad, seguridad, actualizaciones, cómo deshacer los cambios y qué hacer si algo falla.">
+  <meta name="theme-color" content="#07070b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff3b5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span> Lumen TV</a>
+    <nav class="links">
+      <a href="index.html">Inicio</a>
+      <a class="hide-sm" href="index.html#estilos">Estilos</a>
+      <a href="guia.html">Guía</a>
+      <a href="faq.html">Preguntas</a>
+      <a class="hide-sm" href="https://github.com/LINXKLAWYT/lumen-tv">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <div class="wrap">
+    <div class="eyebrow">Preguntas frecuentes</div>
+    <h1>Lo que suele preguntarse</h1>
+
+    <h2>Compatibilidad</h2>
+    <details><summary>¿Funciona con mi tele?</summary>
+      <p>Si es Android TV o Google TV, sí: Sony, Philips, TCL, Xiaomi, Hisense con Android, Sharp, Chromecast con Google
+        TV, Nvidia Shield, proyectores con Android TV… El launcher necesita Android 8.0 o superior; la limpieza funciona
+        también en versiones anteriores. Samsung (Tizen), LG (webOS), Roku, Hisense VIDAA y Vizio no son Android.</p></details>
+    <details><summary>Mi modelo no tiene una lista probada. ¿Pasa algo?</summary>
+      <p>No. El instalador propone la limpieza a partir de 549 televisores probados, pero de entrada solo marca lo que es
+        claramente rastreo o publicidad. El resto lo decides tú. Las protecciones son las mismas para todos los modelos.</p></details>
+    <details><summary>¿Y una Fire TV de Amazon?</summary>
+      <p>La limpieza funciona en algunos modelos, pero Fire OS no deja cambiar la pantalla de Inicio por otra, y algunos
+        firmwares (Fire OS 5) rechazan desactivar cualquier paquete. En ese caso, usa el DNS con bloqueo de anuncios.</p></details>
+
+    <h2>Seguridad</h2>
+    <details><summary>¿Puedo romper la tele?</summary>
+      <p>El instalador está hecho para que no. Nunca desinstala nada (solo desactiva), y se niega a tocar el núcleo de
+        Android, Play Store y Play Services, el teclado, el mando, el Bluetooth, las entradas HDMI, el sintonizador y los
+        menús de fábrica. Trabaja en lotes pequeños y comprueba la tele tras cada uno. Y la pestaña Restaurar lo devuelve
+        todo como estaba.</p></details>
+    <details><summary>¿Por qué hay que activar la depuración? ¿Es peligroso?</summary>
+      <p>Es la única forma de que un programa del ordenador cambie la configuración de la tele sin root. Mientras está
+        activada, alguien de tu red podría conectarse a la tele, así que al terminar se apaga y se comprueba que el puerto
+        queda cerrado (paso 8 de la <a href="guia.html#cerrar">guía</a>).</p></details>
+    <details><summary>¿Lumen TV envía mis datos a algún sitio?</summary>
+      <p>No lleva publicidad, analíticas ni rastreo. Su única conexión a Internet es leer un pequeño archivo en GitHub una
+        vez al día para saber si hay versión nueva, y descargarla si aceptas. El código es abierto: puedes comprobarlo.</p></details>
+    <details><summary>Windows dice que el programa podría ser peligroso</summary>
+      <p>Pasa con cualquier programa nuevo que no ha pagado un certificado de firma de Windows. Pulsa <i>Más información ›
+        Ejecutar de todas formas</i>. El instalador se compila automáticamente en GitHub a partir del código público.</p></details>
+
+    <h2>Actualizaciones</h2>
+    <details><summary>¿Cómo se actualiza Lumen TV?</summary>
+      <p>Solo. Una vez al día, al volver al Inicio, mira si hay versión nueva. Si la hay, verás un aviso: pulsa
+        <i>Actualizar</i> y confirma con el mando. También puedes buscarla a mano en <i>Ajustes del lanzador › Buscar
+        actualizaciones</i>, o actualizar desde el ordenador con el instalador.</p></details>
+    <details><summary>¿Por qué no se actualiza sin preguntar?</summary>
+      <p>Android no deja que una app normal se instale a sí misma en silencio. La única forma sería dejar la depuración
+        abierta en la red, y eso es inseguro. Un clic con el mando es el precio de mantener la tele cerrada.</p></details>
+    <details><summary>¿Lumen TV sustituye las actualizaciones de Android o del fabricante?</summary>
+      <p>No. Las actualizaciones del sistema y los parches de seguridad solo puede hacerlos el fabricante con su firmware
+        firmado. Lumen TV actualiza lo suyo: el launcher y las listas.</p></details>
+
+    <h2>Uso</h2>
+    <details><summary>¿Cómo cambio el estilo?</summary>
+      <p>En la tele: mantén pulsado OK sobre el botón de Ajustes del Inicio › <i>Ajustes del lanzador</i> › <i>Estilo</i>:
+        Cristal, Neón o Cine.</p></details>
+    <details><summary>¿Cómo cambio las apps del dock?</summary>
+      <p>Desde el instalador (pestaña Launcher › Dock), o en la tele manteniendo OK sobre una app › <i>Añadir al dock</i>.</p></details>
+    <details><summary>He desactivado algo que sí usaba</summary>
+      <p>En la tele: <i>Ajustes › Apps › Ver todas › Mostrar apps del sistema</i> › la app › <i>Activar</i>. O desde el
+        instalador, pestaña Restaurar › <i>Reactivar un paquete</i>.</p></details>
+    <details><summary>El botón de micrófono ya no hace nada</summary>
+      <p>Desactivaste el Asistente de Google (<code>com.google.android.katniss</code>). Reactívalo como cualquier otra app.</p></details>
+
+    <h2>Problemas</h2>
+    <details><summary>El instalador no encuentra la tele</summary>
+      <ul>
+        <li>La tele tiene que estar encendida (no en reposo) y en la misma red que el ordenador.</li>
+        <li>Comprueba que la Depuración USB sigue activada: Android la apaga en algunas teles al reiniciar.</li>
+        <li>Escribe la IP a mano (<i>Ajustes › Red</i>). Si tu tele solo tiene Depuración inalámbrica, mira la
+          <a href="guia.html#googletv">guía de Google TV</a>.</li>
+        <li>Algunos firmwares usan otro puerto (por ejemplo 5877): pruébalo en la casilla Puerto.</li>
+      </ul></details>
+    <details><summary>Dice INSTALL_FAILED_VERIFICATION_FAILURE</summary>
+      <p>Algunas teles del mercado chino rechazan cualquier app instalada desde el ordenador. En ellas solo es posible la
+        limpieza; el launcher no se puede instalar.</p></details>
+    <details><summary>Al pulsar Inicio sale una pantalla negra</summary>
+      <p>Conecta con el instalador y pulsa <i>Restaurar todo</i>. Sin ordenador: <i>Ajustes › Apps › Mostrar apps del
+        sistema</i> › el launcher de serie (por ejemplo “Android TV Home”) › <i>Activar</i>.</p></details>
+    <details><summary>La imagen de HDMI o de la TV no aparece en las capturas</summary>
+      <p>Es normal: la tele no deja capturar la imagen de las entradas ni de algunas apps protegidas. No es un fallo.</p></details>
+
+    <div class="note">¿No está tu pregunta? Abre un <a href="https://github.com/LINXKLAWYT/lumen-tv/issues">Issue en GitHub</a>
+      con el modelo de tu tele, la versión de Android y lo que ves.</div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 LINXKLAWYT · Lumen TV (MIT)</span>
+    <span><a href="guia.html">Guía</a> · <a href="https://github.com/LINXKLAWYT/lumen-tv">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>

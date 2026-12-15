@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía de instalación · Lumen TV</title>
+  <meta name="description" content="Cómo instalar Lumen TV en tu Android TV o Google TV paso a paso, sin ayuda: activar la depuración, conectar, limpiar, instalar el launcher y cerrar ADB.">
+  <meta name="theme-color" content="#07070b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff3b5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span> Lumen TV</a>
+    <nav class="links">
+      <a href="index.html">Inicio</a>
+      <a class="hide-sm" href="index.html#estilos">Estilos</a>
+      <a href="guia.html">Guía</a>
+      <a href="faq.html">Preguntas</a>
+      <a class="hide-sm" href="https://github.com/LINXKLAWYT/lumen-tv">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <div class="wrap">
+    <div class="eyebrow">Guía</div>
+    <h1>Instalar Lumen TV paso a paso</h1>
+    <p class="lead">Unos 10 minutos la primera vez. Necesitas la tele y un ordenador (Windows, macOS o Linux) en la misma
+      red Wi-Fi o por cable.</p>
+
+    <div class="toc">
+      <ol>
+        <li><a href="#antes">Antes de empezar</a></li>
+        <li><a href="#depuracion">Activar la depuración en la TV</a></li>
+        <li><a href="#conectar">Descargar el instalador y conectar</a></li>
+        <li><a href="#copia">Copia de seguridad</a></li>
+        <li><a href="#limpieza">Limpieza</a></li>
+        <li><a href="#launcher">Instalar Lumen TV</a></li>
+        <li><a href="#extras">Extras: bloqueo de anuncios</a></li>
+        <li><a href="#cerrar">Cerrar ADB (importante)</a></li>
+        <li><a href="#tele">Usar Lumen TV en la tele</a></li>
+        <li><a href="#deshacer">Deshacerlo todo</a></li>
+        <li><a href="#googletv">Google TV y Android 11 o más nuevo</a></li>
+      </ol>
+    </div>
+
+    <h2 id="antes">1. Antes de empezar</h2>
+    <ul>
+      <li>Tu tele debe ser <b>Android TV o Google TV</b> (Sony, Philips, TCL, Xiaomi, Hisense con Android, Chromecast con
+        Google TV, Nvidia Shield…). Samsung (Tizen), LG (webOS), Roku, Hisense VIDAA y Vizio no son Android: Lumen no
+        sirve ahí.</li>
+      <li>El launcher necesita <b>Android 8.0 o superior</b>. La limpieza funciona también en versiones anteriores.</li>
+      <li>Si tienes algo enchufado a los USB de la tele (una tira LED, un disco), algunas teles les cortan la corriente
+        mientras la depuración está activa. Vuelve al apagarla al final.</li>
+    </ul>
+
+    <h2 id="depuracion">2. Activar la depuración en la TV</h2>
+    <ol>
+      <li>En la tele, ve a <b>Ajustes › Preferencias del dispositivo › Información</b> (en algunas marcas: <i>Ajustes ›
+        Sistema › Acerca de</i>).</li>
+      <li>Baja hasta <b>Compilación</b> y pulsa OK <b>7 veces</b>. Verás “Ya eres desarrollador”.</li>
+      <li>Vuelve atrás: ahora hay <b>Opciones para desarrolladores</b>. Entra y activa <b>Depuración USB</b>.</li>
+      <li>Si ves <i>Depuración de red</i> o <i>ADB por red</i>, actívala también. Si solo ves <i>Depuración
+        inalámbrica</i>, lee <a href="#googletv">Google TV</a>.</li>
+      <li>Apunta la <b>IP de la tele</b> por si la búsqueda automática no la encuentra: <i>Ajustes › Red e Internet › tu
+        red</i> (algo como <code>192.168.1.50</code>).</li>
+    </ol>
+
+    <h2 id="conectar">3. Descargar el instalador y conectar</h2>
+    <ol>
+      <li>Descarga <b>Lumen TV Installer</b> para tu sistema desde <a href="index.html#descargar">Descargar</a>.
+        <ul>
+          <li><b>Windows:</b> si aparece “Windows protegió tu PC”, pulsa <i>Más información › Ejecutar de todas formas</i>.</li>
+          <li><b>macOS:</b> descomprime, y la primera vez haz clic derecho › <i>Abrir</i>.</li>
+          <li><b>Linux:</b> <code>tar xzf LumenTV-Installer-Linux.tar.gz</code> y <code>./LumenTV-Installer</code>.</li>
+        </ul></li>
+      <li>En la pestaña <b>1 · Conectar</b>, pulsa <b>Buscar en mi red</b>. Si no encuentra nada, escribe la IP de la tele.</li>
+      <li>Pulsa <b>Conectar</b>. En la tele aparecerá <b>“¿Permitir depuración USB?”</b>: marca <i>Permitir siempre desde
+        este ordenador</i> y pulsa <i>Aceptar</i>.</li>
+      <li>Verás el modelo, la versión de Android y si hay una lista probada para tu tele.</li>
+    </ol>
+    <div class="note">Si sale “no responde”, comprueba que la tele está encendida (no en reposo), en la misma red y con la
+      Depuración USB activada. Algunos firmwares usan otro puerto: pruébalo en la casilla <i>Puerto</i>.</div>
+
+    <h2 id="copia">4. Copia de seguridad</h2>
+    <p>Pestaña <b>2 · Copia de seguridad</b> › <b>Hacer copia de seguridad</b>. Guarda en la carpeta <code>LumenTV</code> de
+      tu usuario la lista de apps, los ajustes y los datos del sistema. Es obligatoria antes de limpiar.</p>
+
+    <h2 id="limpieza">5. Limpieza</h2>
+    <ol>
+      <li>Pestaña <b>3 · Limpieza</b>. Verás una lista de paquetes con su motivo.</li>
+      <li><b>☑ sí</b> = se desactivará. <b>☐ no</b> = se queda. <b>Doble clic</b> en una fila para cambiarla.</li>
+      <li>Las filas que dicen <i>“márcalo solo si NO lo usas”</i> son cosas que la familia puede usar: apps de vídeo,
+        asistente de voz, Chromecast, duplicar pantalla, actualizaciones. Vienen sin marcar a propósito.</li>
+      <li>Pulsa <b>Desactivar los marcados</b>. Se hace en lotes de 5, comprobando la tele tras cada uno.</li>
+      <li>Prueba con el mando <b>Inicio, Entradas y Ajustes</b>. Luego pulsa <b>Reiniciar y comprobar</b>: algunas teles
+        reactivan cosas al arrancar, y el instalador te dirá cuáles.</li>
+    </ol>
+    <div class="note ok">Las apps que instalaste tú nunca aparecen en esta lista, y el instalador se niega a desactivar lo
+      que la tele necesita para funcionar.</div>
+
+    <h2 id="launcher">6. Instalar Lumen TV</h2>
+    <ol>
+      <li>Pestaña <b>4 · Launcher</b> › <b>Instalar / actualizar desde GitHub</b>. Descarga la última versión, comprueba
+        que no está dañada y la instala.</li>
+      <li>Acepta <b>“¿Hacer ahora Lumen TV la pantalla de Inicio?”</b>. Si te pregunta por desactivar el launcher de serie,
+        di que sí: si algo fuera mal, se reactiva solo.</li>
+      <li>En <b>Dock</b>, elige tus apps en orden y cuántos huecos quieres (4 a 7). Pulsa <b>Enviar dock a la TV</b>.</li>
+      <li>Coge el mando y prueba <b>Inicio, Entradas, Ajustes</b> y los botones de apps (Netflix, YouTube…).</li>
+    </ol>
+    <figure><div class="tv"><img src="assets/img/cuadricula.png" alt="Lumen TV con el dock arriba y la cuadrícula de apps debajo" loading="lazy"></div>
+      <figcaption>Abajo del dock, el resto de tus apps en una cuadrícula.</figcaption></figure>
+
+    <h2 id="extras">7. Extras: bloqueo de anuncios</h2>
+    <p>Pestaña <b>5 · Extras</b> › <b>Activar DNS con bloqueo de anuncios</b> (Android 9 o más). Usa el DNS privado de
+      AdGuard: bloquea anuncios y rastreadores en muchas apps, pero <b>no los de YouTube</b>.</p>
+    <div class="note">Si tu router ya filtra (Pi-hole, AdGuard Home, una VPN con listas), no lo actives: el DNS privado se
+      salta esas reglas. Se quita con <i>Quitar DNS</i>.</div>
+
+    <h2 id="cerrar">8. Cerrar ADB (importante)</h2>
+    <p>La depuración deja abierto un puerto sin cifrar: cualquiera en tu red podría controlar la tele. Ciérralo al terminar:</p>
+    <ol>
+      <li>En la tele, <b>Opciones para desarrolladores</b> › <b>Revocar autorizaciones de depuración USB</b>.</li>
+      <li>Desactiva <b>Depuración USB</b> (y <i>Depuración de red</i> o <i>inalámbrica</i> si las activaste).</li>
+      <li>Reinicia la tele: <i>Ajustes › Preferencias del dispositivo › Información › Reiniciar</i>.</li>
+      <li>En el instalador, pestaña <b>7 · Cerrar ADB</b> › <b>Comprobar el puerto 5555</b>. Solo <b>CERRADO</b> lo
+        demuestra. “Sin respuesta” no prueba nada: enciende la tele y repite.</li>
+    </ol>
+    <p>Lumen TV se sigue actualizando solo sin ADB.</p>
+
+    <h2 id="tele">9. Usar Lumen TV en la tele</h2>
+    <ul>
+      <li><b>Ajustes de Lumen TV:</b> mantén pulsado OK sobre el botón de Ajustes de Inicio › <i>Ajustes del
+        lanzador</i>. Allí cambias el <b>estilo</b> (Cristal, Neón, Cine), las columnas, el fondo y el reloj.</li>
+      <li><b>Mover o quitar apps:</b> mantén OK sobre una app.</li>
+      <li><b>Actualizaciones:</b> cuando haya versión nueva verás “Lumen TV x.y.z ya está disponible” › <i>Actualizar</i> y
+        confirma con el mando. La primera vez Android puede pedirte permitir que Lumen TV instale apps. También puedes
+        buscarla a mano en <i>Ajustes del lanzador › Buscar actualizaciones</i>.</li>
+    </ul>
+    <figure><div class="tv"><img src="assets/img/ajustes.png" alt="Ajustes del lanzador" loading="lazy"></div>
+      <figcaption>Ajustes del lanzador: Estilo y Buscar actualizaciones arriba del todo.</figcaption></figure>
+
+    <h2 id="deshacer">10. Deshacerlo todo</h2>
+    <ul>
+      <li>Activa la depuración otra vez, conecta, y en la pestaña <b>6 · Restaurar</b> pulsa <b>Restaurar todo como estaba</b>:
+        reactiva lo desactivado y devuelve el Inicio, el DNS y el salvapantallas de antes.</li>
+      <li>Para quitar Lumen TV: después de restaurar, en la tele <i>Ajustes › Apps › Lumen TV › Desinstalar</i>.</li>
+      <li><b>Sin ordenador:</b> <i>Ajustes › Apps › Ver todas › Mostrar apps del sistema</i> › la app › <i>Activar</i>.</li>
+    </ul>
+
+    <h2 id="googletv">11. Google TV y Android 11 o más nuevo</h2>
+    <p>Algunas Google TV solo ofrecen <b>Depuración inalámbrica</b>, que usa un puerto cifrado distinto. Ábrelo una vez con
+      las <a href="https://developer.android.com/tools/releases/platform-tools">platform-tools de Google</a>:</p>
+    <ol>
+      <li>En la tele: <i>Depuración inalámbrica › Vincular dispositivo con código</i>. Apunta IP, puerto y código.</li>
+      <li>En el ordenador: <code>adb pair IP:PUERTO</code> e introduce el código.</li>
+      <li>Luego <code>adb connect IP:PUERTO_PRINCIPAL</code> (el de la pantalla de Depuración inalámbrica) y
+        <code>adb tcpip 5555</code>.</li>
+      <li>En el instalador conecta a la IP con puerto 5555.</li>
+    </ol>
+    <div class="note">En Google TV el launcher de serie también atiende los botones de apps del mando. Tras instalar,
+      pruébalos; si alguno no hace nada, cuéntalo en <a href="https://github.com/LINXKLAWYT/lumen-tv/issues">Issues</a>
+      con el modelo de tu tele.</div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 LINXKLAWYT · Lumen TV (MIT)</span>
+    <span><a href="faq.html">Preguntas frecuentes</a> · <a href="https://github.com/LINXKLAWYT/lumen-tv/issues">Reportar un problema</a></span>
+  </div>
+</footer>
+</body>
+</html>
