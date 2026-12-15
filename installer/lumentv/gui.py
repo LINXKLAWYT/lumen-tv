@@ -30,6 +30,7 @@ class App:
         root.geometry("1080x760")
         root.minsize(900, 640)
         root.configure(bg=BG)
+        self._icon()
         self._style()
 
         head = tk.Frame(root, bg=BG)
@@ -62,6 +63,16 @@ class App:
         root.after(100, self._drain)
 
     # ------------------------------------------------------------ plumbing
+
+    def _icon(self):
+        """The Lumen TV logo on the window, the taskbar and the Dock."""
+        try:
+            import os
+            path = os.path.join(catalog.data_dir(), "icon", "lumentv-512.png")
+            self._logo = tk.PhotoImage(file=path)
+            self.root.iconphoto(True, self._logo)
+        except Exception:   # noqa: BLE001 — the icon is decoration; never stop the installer for it
+            pass
 
     def _style(self):
         s = ttk.Style()
@@ -482,6 +493,12 @@ class App:
 
 
 def main():
+    try:
+        # Windows groups a window by its AppUserModelID: without one, a run from Python shows Python's icon.
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("LINXKLAWYT.LumenTV.Installer")
+    except Exception:   # noqa: BLE001 — not Windows
+        pass
     root = tk.Tk()
     App(root)
     root.mainloop()
