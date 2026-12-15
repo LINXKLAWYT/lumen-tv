@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Descargar · Lumen TV</title>
-  <meta name="description" content="Descarga Lumen TV Installer para Windows, macOS o Linux.">
+  <meta name="description" content="Descarga la app Lumen TV para Windows o Linux.">
   <meta property="og:title" content="Lumen TV">
   <meta property="og:description" content="Limpia tu Android TV y ponle un Inicio estilo Apple TV que se actualiza solo.">
   <meta property="og:image" content="assets/img/cristal.png">
   <meta name="theme-color" content="#07070b">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
-  <link rel="stylesheet" href="assets/style.css?v=2">
-  <script src="assets/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="assets/style.css?v=3">
+  <script src="assets/app.js?v=3" defer></script>
 </head>
 <body>
 <header class="top">
@@ -31,21 +31,19 @@
 <main>
   <section id="descargar" class="first">
     <div class="wrap">
-      <h1>Descargar</h1>
-      <p class="sub">El instalador no necesita Python ni Java: ábrelo y sigue las pestañas. Descarga él mismo la última
-        versión de Lumen TV para tu tele. <span data-version></span></p>
-      <div class="downloads">
-        <a class="dl" data-os="windows" data-asset="LumenTV-Installer-Windows.exe" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
-          <span class="os">Windows</span><span class="file">LumenTV-Installer-Windows.exe</span>
-          <span class="file">Si Windows avisa: “Más información” › “Ejecutar de todas formas”.</span></a>
-        <a class="dl" data-os="macos" data-asset="LumenTV-Installer-macOS.zip" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
-          <span class="os">macOS</span><span class="file">LumenTV-Installer-macOS.zip</span>
-          <span class="file">Descomprime. La primera vez: clic derecho › Abrir.</span></a>
-        <a class="dl" data-os="linux" data-asset="LumenTV-Installer-Linux.tar.gz" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
-          <span class="os">Linux</span><span class="file">LumenTV-Installer-Linux.tar.gz</span>
-          <span class="file"><code>tar xzf</code> y <code>./LumenTV-Installer</code></span></a>
+      <h1>Descargar Lumen TV</h1>
+      <p class="sub">La app Lumen TV no necesita Python ni Java: instálala, ábrela y sigue los pasos. Ella misma descarga la última versión del launcher para tu tele y se actualiza sola. <span data-version></span></p>
+      <div class="downloads" style="grid-template-columns:repeat(2,1fr)">
+        <a class="dl" data-os="windows" data-asset="LumenTV-Setup-Windows.exe" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
+          <span class="tag">Recomendado</span>
+          <span class="os">Windows 10 / 11</span><span class="file">LumenTV-Setup-Windows.exe</span>
+          <span class="file">Instalador: crea el acceso en el menú Inicio, se desinstala desde Aplicaciones y se actualiza solo.</span></a>
+        <a class="dl" data-os="linux" data-asset="LumenTV-Linux.tar.gz" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
+          <span class="os">Linux</span><span class="file">LumenTV-Linux.tar.gz</span>
+          <span class="file"><code>tar xzf LumenTV-Linux.tar.gz</code> y <code>./LumenTV/LumenTV</code>. Se abre en el navegador.</span></a>
       </div>
-      <p class="meta" style="margin-top:22px">¿Prefieres el APK suelto? Está en
+      <p class="meta" style="margin-top:14px">macOS llegará más adelante. ¿Tu antivirus lo bloquea? Mira <a href="faq.html#antivirus">esta respuesta</a>.</p>
+      <p class="meta" style="margin-top:8px">¿Prefieres el APK suelto? Está en
         <a href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">Releases</a> como <code>lumen-tv.apk</code>.</p>
     </div>
   </section>

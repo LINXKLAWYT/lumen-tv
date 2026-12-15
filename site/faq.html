@@ -7,8 +7,8 @@
   <meta name="description" content="Respuestas sobre Lumen TV: compatibilidad, seguridad, actualizaciones, cómo deshacer los cambios y qué hacer si algo falla.">
   <meta name="theme-color" content="#07070b">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
-  <link rel="stylesheet" href="assets/style.css?v=2">
-  <script src="assets/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="assets/style.css?v=3">
+  <script src="assets/app.js?v=3" defer></script>
 </head>
 <body>
 <header class="top">
@@ -55,11 +55,24 @@
     <details><summary>¿Lumen TV envía mis datos a algún sitio?</summary>
       <p>No lleva publicidad, analíticas ni rastreo. Su única conexión a Internet es leer un pequeño archivo en GitHub una
         vez al día para saber si hay versión nueva, y descargarla si aceptas. El código es abierto: puedes comprobarlo.</p></details>
+    <details id="antivirus"><summary>Avast u otro antivirus lo bloquea o lo cierra al abrirlo</summary>
+      <p>Lumen TV es nuevo y todavía no lleva firma de código, así que algunos antivirus (Avast con CyberCapture, AVG)
+        lo envían a analizar y no lo dejan abrirse la primera vez. No es un virus: se compila automáticamente en GitHub a
+        partir del código público. Para usarlo ya:</p>
+      <ul>
+        <li><b>Avast / AVG:</b> en la notificación elige <i>Abrir de todas formas</i>, o en <i>Menú › Configuración ›
+          Protección › Escudos principales › CyberCapture</i> añade una excepción para la carpeta
+          <code>%LOCALAPPDATA%\Programs\Lumen TV</code>.</li>
+        <li>Espera: cuando Avast termina el análisis (minutos u horas) suele desbloquearlo solo.</li>
+      </ul></details>
     <details><summary>Windows dice que el programa podría ser peligroso</summary>
       <p>Pasa con cualquier programa nuevo que no ha pagado un certificado de firma de Windows. Pulsa <i>Más información ›
-        Ejecutar de todas formas</i>. El instalador se compila automáticamente en GitHub a partir del código público.</p></details>
+        Ejecutar de todas formas</i>. La app se compila automáticamente en GitHub a partir del código público.</p></details>
 
     <h2>Actualizaciones</h2>
+    <details><summary>¿Se actualiza sola la app del ordenador?</summary>
+      <p>Sí. Al abrirse mira si hay versión nueva; si la hay, verás un aviso arriba. En Windows pulsa <i>Actualizar
+        ahora</i>: la descarga, comprueba que no está dañada, se cierra, se instala encima y vuelve a abrirse.</p></details>
     <details><summary>¿Cómo se actualiza Lumen TV?</summary>
       <p>Solo. Una vez al día, al volver al Inicio, mira si hay versión nueva. Si la hay, verás un aviso: pulsa
         <i>Actualizar</i> y confirma con el mando. También puedes buscarla a mano en <i>Ajustes del lanzador › Buscar

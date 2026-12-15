@@ -21,7 +21,7 @@
       if (a.getAttribute("data-os") === mine) a.classList.add("mine");
     });
     var primary = document.querySelectorAll("[data-primary-download]");
-    var label = { windows: "Windows", macos: "macOS", linux: "Linux" }[mine];
+    var label = { windows: "Windows", linux: "Linux" }[mine];
     fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (rel) {
@@ -42,8 +42,7 @@
             { day: "numeric", month: "long", year: "numeric" });
         });
         primary.forEach(function (btn) {
-          var want = { windows: "LumenTV-Installer-Windows.exe", macos: "LumenTV-Installer-macOS.zip",
-                       linux: "LumenTV-Installer-Linux.tar.gz" }[mine];
+          var want = { windows: "LumenTV-Setup-Windows.exe", linux: "LumenTV-Linux.tar.gz" }[mine];
           if (want && byName[want]) {
             btn.href = byName[want].browser_download_url;
             btn.querySelector("span").textContent = "Descargar para " + label;

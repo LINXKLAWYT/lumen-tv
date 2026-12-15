@@ -8,7 +8,7 @@ Lumen TV son dos piezas:
 
 | | Qué es |
 |---|---|
-| **Lumen TV Installer** | Programa para Windows, macOS y Linux. Se conecta a la TV por la red y, paso a paso y sin saber nada técnico: hace una copia de seguridad, desactiva el rastreo, la publicidad y las apps preinstaladas que no usas, instala Lumen TV y lo deja como Inicio. Todo se puede deshacer. |
+| **App Lumen TV** (ordenador) | Para Windows (con instalador) y Linux. Se conecta a la TV por la red y, paso a paso y sin saber nada técnico: hace una copia de seguridad, desactiva el rastreo, la publicidad y las apps preinstaladas que no usas, instala el launcher y lo deja como Inicio. Todo se puede deshacer, y la app se actualiza sola. |
 | **Lumen TV (launcher)** | La pantalla de Inicio: fondo negro, dock de apps abajo, reloj grande, botones de Entradas, Wi-Fi y Ajustes, y tres estilos (**Cristal**, **Neón** y **Cine**). Una vez al día mira si hay versión nueva en GitHub y te ofrece instalarla con un clic del mando. |
 
 Funciona en Android TV y Google TV con Android 8.0 o superior (la limpieza también en versiones anteriores).
@@ -18,18 +18,19 @@ No funciona en TV que no son Android (Samsung Tizen, LG webOS, Roku, Hisense VID
 
 Última versión: **[Releases](https://github.com/LINXKLAWYT/lumen-tv/releases/latest)**
 
-- Windows: `LumenTV-Installer-Windows.exe`
-- macOS: `LumenTV-Installer-macOS.zip` (descomprime y abre; la primera vez: clic derecho > Abrir)
-- Linux: `LumenTV-Installer-Linux.tar.gz` (`tar xzf …` y `./LumenTV-Installer`)
+- Windows 10/11: `LumenTV-Setup-Windows.exe` (instala la app en tu usuario, sin permisos de administrador)
+- Linux: `LumenTV-Linux.tar.gz` (`tar xzf …` y `./LumenTV/LumenTV`; se abre en el navegador)
+- macOS: más adelante.
 
-El instalador descarga solo la última versión de Lumen TV. No necesitas Python, Java ni nada más.
+La app descarga sola la última versión del launcher. No necesitas Python, Java ni nada más. Si Avast u otro antivirus
+la bloquea al principio, mira [Preguntas](https://linxklawyt.github.io/lumen-tv/faq.html#antivirus).
 
 ## Cómo se usa (5 minutos)
 
 1. **En la TV**, activa las Opciones de desarrollador: *Ajustes > Preferencias del dispositivo > Información*, pulsa
    7 veces *Compilación*. Dentro de *Opciones de desarrollador* activa **Depuración USB** (y *Depuración de red* si
    existe).
-2. **Abre Lumen TV Installer** y sigue las pestañas en orden:
+2. **Abre Lumen TV** y sigue los pasos:
    1. **Conectar**: *Buscar en mi red* y *Conectar*. Acepta en la TV *¿Permitir depuración USB?*.
    2. **Copia de seguridad**.
    3. **Limpieza**: revisa la propuesta y pulsa *Desactivar los marcados*. Las apps que usa la familia (Netflix,
@@ -58,7 +59,9 @@ programa, en la pestaña *Guía*.
 - **En la TV:** automático. Una vez al día Lumen TV lee el `update.json` de la última release. Si hay versión nueva,
   aparece *Lumen TV x.y.z ya está disponible*: *Actualizar* y confirmar. También desde *Ajustes del launcher >
   Buscar actualizaciones*.
-- **Desde el PC:** pestaña *Launcher* > *Instalar / actualizar desde GitHub* (necesita la depuración activada).
+- **Desde el PC:** paso *Launcher* > *Instalar desde GitHub* (necesita la depuración activada).
+- **La app del ordenador:** al abrirse mira si hay versión nueva; en Windows se descarga, se verifica con
+  `SHA256SUMS.txt`, se instala encima y se vuelve a abrir.
 
 Ni Lumen TV ni ninguna app puede sustituir las actualizaciones de Android o del fabricante: eso requiere el firmware
 firmado por la marca.
@@ -67,8 +70,10 @@ firmado por la marca.
 
 - `launcher/`: app Android (Java, minSdk 26). Estilos en `app/src/main/assets/styles/*.json`, actualizador en
   `Updater.java`.
-- `installer/`: Python + Tkinter. `python -m lumentv` abre la ventana; `python -m lumentv --host IP suggest` es la
-  versión de terminal. Tests: `python -m unittest discover -s tests`.
+- `installer/`: la app. Python (`lumentv/core.py`, `safety.py`, `catalog.py`) con interfaz web (`lumentv/webui/`) en
+  una ventana nativa (pywebview). `python -m lumentv` abre la ventana, `python -m lumentv --browser` la abre en el
+  navegador y `python -m lumentv --host IP suggest` es la versión de terminal. Tests: `python -m unittest discover -s tests`.
+  Instalador de Windows: `installer/windows/LumenTV.iss` (Inno Setup).
 - `installer/lumentv/data/lists/`: 549 listas probadas en TV reales (de cleanyourtv).
 - Publicar una versión: [docs/PUBLICAR.md](docs/PUBLICAR.md).
 

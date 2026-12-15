@@ -7,6 +7,7 @@ import base64
 import hashlib
 import ipaddress
 import os
+import re
 import socket
 import stat
 import time
@@ -100,16 +101,46 @@ def local_networks():
     return sorted(nets, key=str)
 
 
-def find_tvs(progress=None):
-    """Addresses on this machine's own /24 networks that answer on 5555, the network ADB port."""
-    hosts = [str(h) for net in local_networks() for h in net.hosts()]
+def arp_neighbours():
+    """Addresses this machine has talked to recently (its ARP table): the TV is usually among them."""
+    import subprocess
+    try:
+        out = subprocess.run(["arp", "-a"], capture_output=True, text=True, timeout=10,
+                             creationflags=0x08000000 if os.name == "nt" else 0).stdout
+    except Exception:   # noqa: BLE001 — no arp command: the sweep alone
+        return []
     found = []
-    with ThreadPoolExecutor(max_workers=64) as pool:
-        for i, (h, state) in enumerate(zip(hosts, pool.map(lambda h: port_open(h, 5555, 0.6), hosts))):
+    for ip in re.findall(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", out):
+        try:
+            a = ipaddress.ip_address(ip)
+        except ValueError:
+            continue
+        if a.is_private and not a.is_loopback and not a.is_link_local and not ip.endswith(".255") and ip not in found:
+            found.append(ip)
+    return found
+
+
+def find_tvs(progress=None):
+    """Addresses on this machine's own /24 networks that answer on 5555, the network ADB port.
+
+    A TV whose Wi-Fi is saving power can take a second or more to answer the first packet, so the sweep is
+    followed by a slower second look at the devices this machine already knows (its ARP table)."""
+    nets = local_networks()
+    hosts = [str(h) for net in nets for h in net.hosts()]
+    found = []
+    with ThreadPoolExecutor(max_workers=48) as pool:
+        for i, (h, state) in enumerate(zip(hosts, pool.map(lambda h: port_open(h, 5555, 1.2), hosts))):
             if state == "open":
                 found.append(h)
-            if progress and i % 32 == 0:
-                progress(i, len(hosts))
+            if progress and i % 16 == 0:
+                progress(i, len(hosts) + 1)
+    again = [h for h in arp_neighbours() if h not in found and any(ipaddress.ip_address(h) in n for n in nets)]
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for h, state in zip(again, pool.map(lambda h: port_open(h, 5555, 3.0), again)):
+            if state == "open":
+                found.append(h)
+    if progress:
+        progress(1, 1)
     return found
 
 

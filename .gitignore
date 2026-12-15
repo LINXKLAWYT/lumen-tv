@@ -13,3 +13,7 @@ __pycache__/
 *.keystore
 adbkey
 adbkey.pub
+
+# Written by CI from the tag
+installer/lumentv/_version.py
+installer/windows/version_info.txt

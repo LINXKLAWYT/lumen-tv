@@ -1,0 +1,471 @@
+"""Lumen TV app: the web interface (lumentv/webui) over core.py.
+
+Two ways to show it, one API:
+  * a native window (pywebview: WebView2 on Windows, WebKit on macOS), the default;
+  * the system browser talking to a local server on 127.0.0.1 with a random token (`--browser`), used on Linux
+    when no webview backend is installed, and for development.
+Every API method returns {"ok": true, "data": ...} or {"ok": false, "error": "..."}; long tasks push progress
+events (log lines, percentages) that the page reads as they happen.
+"""
+import json
+import os
+import queue
+import re
+import secrets
+import socket
+import sys
+import threading
+import time
+import traceback
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from . import __version__, catalog, core, selfupdate
+from .adbconn import TV, TvError, find_tvs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def webui_dir():
+    base = getattr(sys, "_MEIPASS", None)
+    return os.path.join(base, "lumentv", "webui") if base else os.path.join(HERE, "webui")
+
+
+# Friendly names for the apps people put in the dock; anything else shows its package's last word.
+APP_NAMES = {
+    "com.google.android.youtube.tv": "YouTube", "com.google.android.youtube.tvkids": "YouTube Kids",
+    "com.google.android.youtube.tvmusic": "YouTube Music", "com.netflix.ninja": "Netflix",
+    "com.amazon.amazonvideo.livingroom": "Prime Video", "com.disney.disneyplus": "Disney+",
+    "com.wbd.stream": "HBO Max", "com.hbo.hbonow": "HBO Max", "com.hbo_android_tv": "HBO",
+    "com.crunchyroll.crunchyroid": "Crunchyroll", "tv.twitch.android.app": "Twitch", "com.dazn": "DAZN",
+    "com.spotify.tv.android": "Spotify", "com.plexapp.android": "Plex", "com.apple.atve.androidtv.appletv": "Apple TV",
+    "tv.wuaki.apptv": "Rakuten TV", "com.antena3.atresplayer.tv": "Atresplayer", "com.vodafone.vtv.atv.es": "Vodafone TV",
+    "la.liga.sports.tv.deporte": "LALIGA+", "com.mediapro.beinsportstv": "beIN Connect", "pl.videostar": "Videostar",
+    "com.android.vending": "Google Play", "com.google.android.videos": "Google TV", "com.skyshowtime.skyshowtime.google": "SkyShowtime",
+    "com.movistarplus.androidtv": "Movistar Plus+", "com.rtve.androidtv": "RTVE Play", "com.filmin.filmin": "Filmin",
+    "com.ionitech.airscreen": "AirScreen", "org.videolan.vlc": "VLC", "org.xbmc.kodi": "Kodi",
+    "com.google.android.apps.mediashell": "Chromecast", "com.sony.dtv.smartmediaapp": "Media Player",
+}
+
+
+def app_name(pkg):
+    if pkg in APP_NAMES:
+        return APP_NAMES[pkg]
+    words = [w for w in pkg.split(".") if w not in ("com", "tv", "android", "app", "atv", "google", "androidtv")]
+    return (words[-1] if words else pkg).replace("_", " ").capitalize()
+
+
+class Api:
+    """Every public method is callable from the page (window.pywebview.api.<name> or POST /api/<name>)."""
+
+    def __init__(self, emit):
+        self._emit = emit
+        self._tv = None
+        self._probe = None
+        self._best = None
+        self._backed_up = False
+        self._lock = threading.Lock()
+
+    # ------------------------------------------------------------ helpers
+
+    def _log(self, text):
+        self._emit({"type": "log", "text": str(text)})
+
+    def _progress(self, task, value, total, label=""):
+        self._emit({"type": "progress", "task": task, "value": value, "total": total, "label": label})
+
+    def _need_tv(self):
+        if not self._tv or not self._probe:
+            raise TvError("Primero conecta con la TV.")
+
+    def _run(self, fn, *args):
+        try:
+            with self._lock:
+                return {"ok": True, "data": fn(*args)}
+        except TvError as e:
+            self._log(f"ERROR: {e}")
+            return {"ok": False, "error": str(e)}
+        except Exception as e:   # noqa: BLE001 — shown to the owner
+            self._log("ERROR inesperado: " + "".join(traceback.format_exception_only(type(e), e)).strip())
+            return {"ok": False, "error": f"Error inesperado: {e}"}
+
+    def _summary(self):
+        p = self._probe
+        warnings = []
+        desc = core.describe(p)
+        if core.NOT_ANDROID.search(desc):
+            warnings.append("Esta TV no es Android TV: Lumen no aplica. Visita cleanyour.tv/not-android.")
+        if p["sdk"] < core.MIN_SDK:
+            warnings.append(f"Android demasiado antiguo para el launcher (SDK {p['sdk']}); la limpieza sí funciona.")
+        if p.get("ro.adb.secure") == "0":
+            warnings.append("Esta TV acepta ADB sin autorización: cierra la depuración al terminar.")
+        if p["cvte"]:
+            warnings.append("Placa CVTE: se mantiene su launcher de serie.")
+        return {
+            "brand": p.get("ro.product.manufacturer") or p.get("ro.product.brand") or "",
+            "model": p.get("ro.product.model") or "",
+            "device": p.get("ro.product.device") or "",
+            "android": p.get("ro.build.version.release") or "",
+            "sdk": p["sdk"],
+            "home": p["home"],
+            "lumen_home": p["home"] == core.LUMEN_PKG,
+            "list": self._best.title if self._best else None,
+            "lumen_version": core.installed_version(self._tv),
+            "launcher_ok": p["sdk"] >= core.MIN_SDK,
+            "dns_ok": p["sdk"] >= 28,
+            "warnings": warnings,
+            "backed_up": self._backed_up,
+            "host": self._tv.host,
+        }
+
+    # ------------------------------------------------------------ app
+
+    def info(self):
+        return {"ok": True, "data": {"version": __version__, "platform": sys.platform, "repo": core.REPO,
+                                     "frozen": bool(getattr(sys, "frozen", False))}}
+
+    def app_update_check(self):
+        return self._run(selfupdate.check)
+
+    def app_update_install(self):
+        return self._run(lambda: selfupdate.install(self._log, lambda v, t: self._progress("app-update", v, t)))
+
+    def open_url(self, url):
+        if url.startswith("https://"):
+            webbrowser.open(url)
+        return {"ok": True, "data": None}
+
+    def open_folder(self, path):
+        if os.path.isdir(path):
+            if sys.platform == "win32":
+                os.startfile(path)   # noqa: S606 — a folder we created
+            else:
+                webbrowser.open("file://" + path)
+        return {"ok": True, "data": None}
+
+    # ------------------------------------------------------------ connect
+
+    def find_tvs(self):
+        return self._run(lambda: find_tvs(lambda i, n: self._progress("scan", i, n)))
+
+    def connect(self, host, port=5555):
+        def work():
+            host_ = str(host).strip()
+            if not re.match(r"^[A-Za-z0-9.:\-\[\]]+$", host_):
+                raise TvError("Escribe una IP válida, por ejemplo 192.168.1.50.")
+            if self._tv:
+                self._tv.close()
+            self._log(f"Conectando con {host_}:{port}… acepta el aviso '¿Permitir depuración USB?' en la TV.")
+            self._emit({"type": "prompt-on-tv"})
+            tv = TV(host_, int(port or 5555)).connect()
+            self._tv = tv
+            self._probe = core.probe(tv)
+            m = catalog.match(self._probe)
+            self._best = m[0][1] if m else None
+            self._backed_up = False
+            self._log("Conectado: " + core.describe(self._probe))
+            return self._summary()
+        return self._run(work)
+
+    def status(self):
+        def work():
+            self._need_tv()
+            return self._summary()
+        return self._run(work)
+
+    def disconnect(self):
+        if self._tv:
+            self._tv.close()
+        self._tv = self._probe = None
+        return {"ok": True, "data": None}
+
+    # ------------------------------------------------------------ backup and cleaning
+
+    def backup(self):
+        def work():
+            self._need_tv()
+            path = core.backup(self._tv, self._probe, self._log)
+            self._backed_up = True
+            return {"path": path}
+        return self._run(work)
+
+    def suggestions(self):
+        def work():
+            self._need_tv()
+            p = self._probe
+            rows = catalog.suggest(p["installed"] - p["disabled"], p["user_apps"], self._best)
+            return {"rows": rows, "list": self._best.title if self._best else None,
+                    "disabled_before": len(core.load_record(p).get("disabled", []))}
+        return self._run(work)
+
+    def clean(self, pkgs):
+        def work():
+            self._need_tv()
+            if not self._backed_up:
+                raise TvError("Haz antes la copia de seguridad.")
+            pkgs_ = [str(x) for x in pkgs]
+            total = len(pkgs_)
+            seen = {"n": 0}
+
+            def after(n, part):
+                seen["n"] += len(part)
+                self._progress("clean", seen["n"], total, f"Lote {n}")
+            done, kept = core.disable(self._tv, self._probe, pkgs_, self._log, after_batch=after)
+            self._progress("clean", total, total, "Guardando…")
+            core.settle(self._tv, self._log)
+            self._probe = core.probe(self._tv)
+            return {"done": done, "kept": [{"pkg": k, "why": v} for k, v in kept.items()]}
+        return self._run(work)
+
+    def reboot_check(self):
+        def work():
+            self._need_tv()
+            want = set(core.load_record(self._probe).get("disabled", []))
+            self._tv.sh("sync")
+            self._log("Reiniciando la TV… tarda un par de minutos.")
+            self._tv.reboot()
+            if not self._tv.wait_boot(log=self._log):
+                raise TvError("La TV no volvió a responder en 4 minutos. Si arrancó bien, vuelve a conectar.")
+            self._probe = core.probe(self._tv)
+            back = sorted(want - self._probe["disabled"])
+            if back:
+                self._log("El firmware reactivó al arrancar: " + ", ".join(back))
+            return {"reenabled": back, "front": core.focused(self._tv).strip()}
+        return self._run(work)
+
+    # ------------------------------------------------------------ launcher
+
+    def lumen_status(self):
+        def work():
+            self._need_tv()
+            latest = None
+            try:
+                rel = core.fetch_release()
+                latest = rel.get("versionName")
+            except Exception as e:   # noqa: BLE001 — offline is fine here
+                self._log(f"No se pudo consultar GitHub: {e}")
+            return {"installed": core.installed_version(self._tv), "latest": latest,
+                    "home": safety_home(self._tv), "launcher_ok": self._probe["sdk"] >= core.MIN_SDK}
+        return self._run(work)
+
+    def install_lumen(self, path=None):
+        def work():
+            self._need_tv()
+            if path:
+                apk = str(path)
+            else:
+                self._progress("install", 0, 3, "Descargando de GitHub")
+                apk, _ = core.download_latest(self._log)
+            self._progress("install", 1, 3, "Enviando a la TV")
+            core.install_lumen(self._tv, self._probe, apk, self._log,
+                               lambda i, n: self._progress("push", i, n, "Enviando a la TV"))
+            self._progress("install", 3, 3, "Instalado")
+            self._probe = core.probe(self._tv)
+            return {"installed": core.installed_version(self._tv)}
+        return self._run(work)
+
+    def pick_apk(self):
+        try:
+            import webview
+            win = webview.windows[0] if webview.windows else None
+            if win:
+                res = win.create_file_dialog(webview.OPEN_DIALOG, file_types=("APK (*.apk)",))
+                return {"ok": True, "data": res[0] if res else None}
+        except Exception:   # noqa: BLE001 — browser mode has no file dialog
+            pass
+        return {"ok": False, "error": "Selecciona el archivo con el botón de la ventana de Lumen TV."}
+
+    def make_home(self):
+        def work():
+            self._need_tv()
+            ok = core.make_home(self._tv, self._probe, self._log)
+            if not ok:
+                raise TvError("No se pudo hacer Inicio a Lumen TV.")
+            return {"stock": core.stock_launchers(self._tv, self._probe)}
+        return self._run(work)
+
+    def take_home(self):
+        def work():
+            self._need_tv()
+            done = core.take_home(self._tv, self._probe, self._log)
+            self._probe = core.probe(self._tv)
+            return {"disabled": done}
+        return self._run(work)
+
+    def dock_candidates(self):
+        def work():
+            self._need_tv()
+            p = self._probe
+            pkgs = set(p["user_apps"]) | {x for x in p["installed"] - p["disabled"]
+                                         if catalog.consent_group(x)[0] == "streaming" or x in APP_NAMES}
+            pkgs.discard(core.LUMEN_PKG)
+            from . import safety
+            # Keyboards and other system pieces are not apps anyone opens from a dock.
+            pkgs = {x for x in pkgs if not safety.is_needed(x) or x == "com.android.vending"}
+            apps = sorted(({"pkg": x, "name": app_name(x)} for x in pkgs), key=lambda a: a["name"].lower())
+            return {"apps": apps}
+        return self._run(work)
+
+    def push_dock(self, apps, columns):
+        def work():
+            self._need_tv()
+            cfg = {"dock_apps": [str(a) for a in apps], "columns": max(4, min(7, int(columns)))}
+            core.push_theme(self._tv, cfg, self._log)
+            return None
+        return self._run(work)
+
+    # ------------------------------------------------------------ extras, restore, close
+
+    def dns(self, on):
+        def work():
+            self._need_tv()
+            core.set_dns(self._tv, self._probe, bool(on), self._log)
+            return None
+        return self._run(work)
+
+    def screensaver(self):
+        def work():
+            self._need_tv()
+            core.set_screensaver(self._tv, self._probe, self._log)
+            return None
+        return self._run(work)
+
+    def restore(self):
+        def work():
+            self._need_tv()
+            core.restore(self._tv, self._probe, self._log)
+            self._probe = core.probe(self._tv)
+            return None
+        return self._run(work)
+
+    def enable(self, pkg):
+        def work():
+            self._need_tv()
+            out = core.enable(self._tv, str(pkg).strip())
+            self._log(out)
+            return out
+        return self._run(work)
+
+    def port_check(self, host, port=5555):
+        def work():
+            if self._tv:
+                self._tv.close()
+                self._tv = None
+            return {"state": core.adb_closed(str(host).strip(), int(port or 5555))}
+        return self._run(work)
+
+
+def safety_home(tv):
+    from . import safety
+    return safety.home_owner(tv)
+
+
+# ---------------------------------------------------------------- browser mode
+
+class Events:
+    def __init__(self):
+        self.q = queue.Queue()
+
+    def emit(self, ev):
+        self.q.put(ev)
+
+    def drain(self, wait=20.0):
+        out = []
+        try:
+            out.append(self.q.get(timeout=wait))
+            while True:
+                out.append(self.q.get_nowait())
+        except queue.Empty:
+            pass
+        return out
+
+
+def serve(open_browser=True, port=0):
+    events = Events()
+    api = Api(events.emit)
+    token = secrets.token_urlsafe(24)
+    root = webui_dir()
+    types = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "application/javascript",
+             ".png": "image/png", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".ico": "image/x-icon"}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body, ctype="application/json"):
+            data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            path = self.path.split("?", 1)[0]
+            if path == "/":
+                path = "/index.html"
+            full = os.path.normpath(os.path.join(root, path.lstrip("/")))
+            if not full.startswith(os.path.normpath(root)) or not os.path.isfile(full):
+                return self._send(404, {"error": "not found"})
+            with open(full, "rb") as f:
+                self._send(200, f.read(), types.get(os.path.splitext(full)[1], "application/octet-stream"))
+
+        def do_POST(self):
+            # Only this page, which got the token in its URL, may call the API: a web site the owner visits
+            # cannot guess it, so it cannot drive the TV through this server.
+            if self.headers.get("X-Lumen-Token") != token:
+                return self._send(403, {"error": "forbidden"})
+            name = self.path.split("/api/", 1)[-1].split("?", 1)[0]
+            length = int(self.headers.get("Content-Length") or 0)
+            args = json.loads(self.rfile.read(length) or b"[]") if length else []
+            if name == "events":
+                return self._send(200, events.drain())
+            fn = getattr(api, name, None)
+            if name.startswith("_") or not callable(fn):
+                return self._send(404, {"error": "unknown"})
+            self._send(200, fn(*args))
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/index.html#token={token}"
+    print(f"Lumen TV: {url}")
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+# ---------------------------------------------------------------- native window
+
+def window():
+    import webview
+
+    holder = {}
+
+    def emit(ev):
+        win = holder.get("win")
+        if win:
+            try:
+                win.evaluate_js("window.LT && LT.onEvent(%s)" % json.dumps(ev, ensure_ascii=False))
+            except Exception:   # noqa: BLE001 — the window may be closing
+                pass
+
+    api = Api(emit)
+    win = webview.create_window(
+        "Lumen TV", url=os.path.join(webui_dir(), "index.html"), js_api=api,
+        width=1180, height=780, min_size=(940, 640), background_color="#07070B")
+    holder["win"] = win
+    webview.start(debug=bool(os.environ.get("LUMEN_DEBUG")))
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--browser" in argv:
+        return serve()
+    try:
+        return window()
+    except Exception as e:   # noqa: BLE001 — no webview backend (Linux without WebKitGTK/Qt): use the browser
+        print(f"Sin ventana nativa ({e}); abriendo Lumen TV en el navegador.")
+        return serve()

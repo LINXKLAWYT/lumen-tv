@@ -1,7 +1,9 @@
 # Publishes a Lumen TV release when a tag like v1.2.3 is pushed:
 #   lumen-tv.apk                  the launcher, signed with the project key (secrets below)
 #   update.json                   what every installed Lumen TV reads once a day to offer the update
-#   LumenTV-Installer-*.zip/.exe  the installer for Windows, macOS and Linux
+#   LumenTV-Setup-Windows.exe     the Lumen TV app for Windows (installer, updates itself)
+#   LumenTV-Linux.tar.gz          the Lumen TV app for Linux
+#   SHA256SUMS.txt                checksums the app verifies its own updates against
 # Secrets (Settings > Secrets and variables > Actions):
 #   LUMEN_KEYSTORE_B64        the keystore, base64
 #   LUMEN_KEYSTORE_PASSWORD   its password (also the key password)
@@ -77,57 +79,65 @@ jobs:
             lumen-tv.apk
             update.json
 
-  installer:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            out: LumenTV-Installer-Windows
-          - os: macos-latest
-            out: LumenTV-Installer-macOS
-          - os: ubuntu-latest
-            out: LumenTV-Installer-Linux
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build
+      - name: Build the app (one folder, not a self-extracting exe: antivirus flag those far more often)
         working-directory: installer
         shell: bash
         run: |
-          # Pillow lets PyInstaller turn the PNG logo into the macOS .icns.
-          python -m pip install -r requirements.txt pyinstaller==6.11.1 pillow
-          case "${{ runner.os }}" in
-            Windows) ICON="--icon lumentv/data/icon/lumentv.ico" ;;
-            macOS)   ICON="--icon lumentv/data/icon/lumentv.png" ;;
-            *)       ICON="" ;;
-          esac
-          python -m PyInstaller --noconfirm --onefile --windowed --name LumenTV-Installer $ICON \
-            --add-data "lumentv/data:lumentv/data" LumenTV.py
-      - name: Package
-        working-directory: installer/dist
-        shell: bash
+          python -m pip install -r requirements.txt pywebview pyinstaller==6.11.1
+          python windows/make_version.py "$TAG"
+          python -m PyInstaller --noconfirm --onedir --windowed --name LumenTV \
+            --icon lumentv/data/icon/lumentv.ico --version-file windows/version_info.txt \
+            --add-data "lumentv/data:lumentv/data" --add-data "lumentv/webui:lumentv/webui" LumenTV.py
+      - name: Build the installer (Inno Setup)
+        working-directory: installer
+        shell: pwsh
         run: |
-          case "${{ runner.os }}" in
-            Windows) cp LumenTV-Installer.exe "$GITHUB_WORKSPACE/${{ matrix.out }}.exe" ;;
-            macOS)   ditto -c -k --keepParent LumenTV-Installer.app "$GITHUB_WORKSPACE/${{ matrix.out }}.zip" ;;
-            Linux)   chmod +x LumenTV-Installer && tar czf "$GITHUB_WORKSPACE/${{ matrix.out }}.tar.gz" LumenTV-Installer ;;
-          esac
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress | Out-Null }
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=$($env:TAG.TrimStart('v'))" windows\LumenTV.iss
+          Copy-Item dist\LumenTV-Setup-Windows.exe $env:GITHUB_WORKSPACE\
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.out }}
-          path: ${{ matrix.out }}.*
+          name: windows
+          path: LumenTV-Setup-Windows.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build (opens in the browser; uses a native window when WebKitGTK is installed)
+        working-directory: installer
+        run: |
+          python -m pip install -r requirements.txt pyinstaller==6.11.1
+          python windows/make_version.py "$TAG"
+          python -m PyInstaller --noconfirm --onedir --name LumenTV \
+            --add-data "lumentv/data:lumentv/data" --add-data "lumentv/webui:lumentv/webui" LumenTV.py
+          tar czf "$GITHUB_WORKSPACE/LumenTV-Linux.tar.gz" -C dist LumenTV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: LumenTV-Linux.tar.gz
 
   publish:
-    # The APK and update.json are what the TVs need: publish them even if one installer build did not finish
-    # (GitHub's macOS runners are sometimes unavailable); the missing one can be added by re-running its job.
-    needs: [apk, installer]
+    # The APK and update.json are what the TVs need: publish them even if an app build did not finish.
+    needs: [apk, windows, linux]
     if: ${{ !cancelled() && needs.apk.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -135,6 +145,9 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: SHA256SUMS.txt (the app checks its own updates against it)
+        working-directory: out
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}

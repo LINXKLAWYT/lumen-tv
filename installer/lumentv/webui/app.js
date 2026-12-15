@@ -1,0 +1,488 @@
+/* Lumen TV app — the page. Talks to Python through pywebview (native window) or the local server (browser). */
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+
+  var state = { tv: null, backup: false, rows: [], filter: "all", cols: 4, slots: [], apps: [], page: "welcome",
+                loaded: {}, handlers: {} };
+
+  /* ------------------------------------------------------------ transport */
+  var token = (location.hash.match(/token=([^&]+)/) || [])[1];
+  var ready = new Promise(function (resolve) {
+    if (window.pywebview && window.pywebview.api) return resolve("webview");
+    if (token) return resolve("http");
+    window.addEventListener("pywebviewready", function () { resolve("webview"); });
+  });
+
+  function api(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return ready.then(function (mode) {
+      if (mode === "webview") return window.pywebview.api[name].apply(null, args);
+      return fetch("/api/" + name, { method: "POST", headers: { "X-Lumen-Token": token, "Content-Type": "application/json" },
+        body: JSON.stringify(args) }).then(function (r) { return r.json(); });
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || "Sin respuesta");
+      return res.data;
+    });
+  }
+
+  function pollEvents() {
+    fetch("/api/events", { method: "POST", headers: { "X-Lumen-Token": token } })
+      .then(function (r) { return r.json(); })
+      .then(function (evs) { (evs || []).forEach(onEvent); pollEvents(); })
+      .catch(function () { setTimeout(pollEvents, 1500); });
+  }
+
+  function onEvent(ev) {
+    if (ev.type === "log") return log(ev.text);
+    if (ev.type === "progress") { var h = state.handlers[ev.task]; if (h) h(ev); return; }
+    if (ev.type === "prompt-on-tv") return;
+  }
+  window.LT = { onEvent: onEvent };
+
+  /* ------------------------------------------------------------ ui helpers */
+  function log(t) {
+    var pre = $("#logtext");
+    pre.textContent += t + "\n";
+    pre.scrollTop = pre.scrollHeight;
+  }
+
+  function toast(text, kind) {
+    var el = document.createElement("div");
+    el.className = "toast " + (kind || "");
+    el.innerHTML = "<span>" + ({ ok: "✅", err: "⚠️" }[kind] || "ℹ️") + "</span><span>" + esc(text) + "</span>";
+    $("#toasts").appendChild(el);
+    setTimeout(function () { el.classList.add("out"); setTimeout(function () { el.remove(); }, 400); }, kind === "err" ? 7000 : 4200);
+  }
+
+  var modalResolve = null;
+  function modal(html, opts) {
+    opts = opts || {};
+    $("#modal").innerHTML = html;
+    $("#veil").classList.add("on");
+    return new Promise(function (resolve) {
+      modalResolve = resolve;
+      $$("#modal [data-r]").forEach(function (b) {
+        b.addEventListener("click", function () { closeModal(b.getAttribute("data-r") === "1"); });
+      });
+      var ok = $("#modal [data-r='1']"); if (ok) ok.focus();
+    });
+  }
+  function closeModal(v) {
+    $("#veil").classList.remove("on");
+    if (modalResolve) { var r = modalResolve; modalResolve = null; r(v); }
+  }
+  function confirmBox(title, text, ok, danger) {
+    return modal("<h3>" + esc(title) + "</h3><p>" + esc(text) + "</p><div class='row'>" +
+      "<button class='btn ghost' data-r='0'>Cancelar</button><button class='btn " + (danger ? "danger" : "primary") +
+      "' data-r='1'>" + esc(ok || "Continuar") + "</button></div>");
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modalResolve && !$("#modal .waittv")) closeModal(false); });
+
+  function busy(btn, label, fn) {
+    if (btn.disabled) return Promise.resolve();
+    var old = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = "<span class='spin'></span>" + esc(label || "Un momento…");
+    return Promise.resolve().then(fn).catch(function (e) { toast(e.message, "err"); throw e; })
+      .finally(function () { btn.disabled = false; btn.innerHTML = old; });
+  }
+  var quiet = function () {};
+
+  /* ------------------------------------------------------------ navigation */
+  var titles = {};
+  $$(".page").forEach(function (p) { titles[p.id.slice(2)] = p.getAttribute("data-title"); });
+
+  function go(id) {
+    var btn = $("#nav [data-go='" + id + "']");
+    if (btn && btn.disabled) return;
+    if (id === state.page) return;
+    var from = $("#p-" + state.page), to = $("#p-" + id);
+    from.classList.add("leave"); from.classList.remove("on");
+    setTimeout(function () { from.classList.remove("leave"); }, 450);
+    to.scrollTop = 0;
+    to.classList.add("on");
+    state.page = id;
+    $("#title").textContent = titles[id];
+    $$("#nav button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-go") === id); });
+    $("#cleandock").classList.toggle("on", id === "clean" && state.rows.length > 0);
+    enter(id);
+  }
+
+  function refreshNav() {
+    $$("#nav button").forEach(function (b) {
+      var need = b.getAttribute("data-need");
+      b.disabled = (need === "tv" && !state.tv) || (need === "backup" && !(state.tv && state.backup));
+    });
+    $("#nav [data-go='connect']").classList.toggle("done", !!state.tv);
+    $("#nav [data-go='backup']").classList.toggle("done", state.backup);
+  }
+
+  function enter(id) {
+    if (id === "clean" && state.tv && !state.loaded.clean) loadClean();
+    if (id === "launcher" && state.tv) loadLauncher();
+    if (id === "close" && state.tv) $("#chkhost").value = $("#chkhost").value || state.tv.host;
+  }
+
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest("[data-go]");
+    if (g) { e.preventDefault(); go(g.getAttribute("data-go")); return; }
+    var u = e.target.closest("[data-url]");
+    if (u) { e.preventDefault(); api("open_url", u.getAttribute("data-url")).catch(quiet); }
+  });
+
+  /* ------------------------------------------------------------ welcome */
+  (function rotate() {
+    var imgs = $$("#shots img"), dots = $$("#shotdots i"), i = 0;
+    setInterval(function () {
+      imgs[i].classList.remove("on"); dots[i].classList.remove("on");
+      i = (i + 1) % imgs.length;
+      imgs[i].classList.add("on"); dots[i].classList.add("on");
+    }, 4200);
+  })();
+
+  function checkAppUpdate() {
+    api("app_update_check").then(function (u) {
+      if (!u.available) return;
+      var b = $("#updbanner");
+      b.innerHTML = "<div class='banner'><span style='font-size:22px'>✨</span><div><b>Lumen TV " + esc(u.latest) +
+        " ya está disponible</b><div class='faint'>Tienes la " + esc(u.current) + "</div></div><div class='sp'></div>" +
+        "<button class='btn primary' id='updbtn'>" + (u.auto ? "Actualizar ahora" : "Descargar") + "</button></div>";
+      $("#updbtn").addEventListener("click", function () {
+        var btn = this;
+        state.handlers["app-update"] = function (ev) { if (ev.total) btn.innerHTML = "<span class='spin'></span>" + Math.round(ev.value * 100 / ev.total) + " %"; };
+        busy(btn, "Descargando…", function () {
+          return api("app_update_install").then(function (r) {
+            if (r.restarting) toast("Instalando la nueva versión: Lumen TV se cerrará y volverá a abrirse.", "ok");
+            else { toast("Descargada y verificada en tu carpeta Descargas. Sustituye la app antigua por la nueva.", "ok"); api("open_folder", r.path).catch(quiet); }
+          });
+        }).catch(quiet);
+      });
+    }).catch(quiet);
+  }
+
+  /* ------------------------------------------------------------ connect */
+  $("#findbtn").addEventListener("click", function () {
+    var btn = this, bar = $("#scanbar");
+    $("#radar").classList.add("on"); bar.style.display = "block"; $("i", bar).style.width = "0";
+    state.handlers.scan = function (ev) { $("i", bar).style.width = Math.round(ev.value * 100 / Math.max(1, ev.total)) + "%"; };
+    busy(btn, "Buscando…", function () {
+      return api("find_tvs").then(function (hosts) {
+        $("i", bar).style.width = "100%";
+        var list = $("#tvlist");
+        list.innerHTML = "";
+        if (!hosts.length) {
+          list.innerHTML = "<div class='faint' style='text-align:center'>Nada responde en el puerto 5555. ¿Está la depuración activada y la tele encendida? También puedes escribir su IP.</div>";
+          return;
+        }
+        hosts.forEach(function (h, i) {
+          var it = document.createElement("div");
+          it.className = "tvitem"; it.style.animationDelay = (i * 0.07) + "s";
+          it.innerHTML = "<div class='tvicon' style='width:42px;height:28px;border-width:1.5px'></div><div style='flex:1'><b>" + esc(h) +
+            "</b><div class='faint'>ADB abierto en el puerto 5555</div></div><span class='muted'>Conectar →</span>";
+          it.addEventListener("click", function () { $("#ip").value = h; connect(); });
+          list.appendChild(it);
+        });
+        if (hosts.length === 1) $("#ip").value = hosts[0];
+      });
+    }).catch(quiet).finally(function () { $("#radar").classList.remove("on"); setTimeout(function () { bar.style.display = "none"; }, 800); });
+  });
+  $("#connectbtn").addEventListener("click", connect);
+  $("#ip").addEventListener("keydown", function (e) { if (e.key === "Enter") connect(); });
+
+  function connect() {
+    var host = $("#ip").value.trim();
+    if (!host) { toast("Escribe la IP de la tele o pulsa Buscar en mi red.", "err"); return; }
+    modal("<div class='waittv'><div class='tvicon'></div><h3>Mira la tele</h3><p>Si aparece <b>“¿Permitir depuración USB?”</b>,\nmarca <i>Permitir siempre desde este ordenador</i> y pulsa <i>Aceptar</i>.</p><div class='bar'><i style='width:100%;animation:none;opacity:.5'></i></div></div>");
+    api("connect", host, parseInt($("#port").value, 10) || 5555).then(function (tv) {
+      closeModal(true);
+      setTv(tv);
+      toast("Conectado con " + tv.brand + " " + tv.model, "ok");
+    }).catch(function (e) { closeModal(false); toast(e.message, "err"); });
+  }
+
+  function setTv(tv) {
+    state.tv = tv; state.loaded = {}; state.backup = !!tv.backed_up;
+    $("#tvchip").classList.add("live");
+    $("#tvchiptext").textContent = (tv.brand + " " + tv.model).trim();
+    var tags = "<span class='tag'>Android " + esc(tv.android) + "</span>" +
+      (tv.list ? "<span class='tag ok'>Lista probada para tu modelo</span>" : "<span class='tag'>Sin lista exacta: propuesta general</span>") +
+      (tv.lumen_version ? "<span class='tag ok'>Lumen TV " + esc(tv.lumen_version) + "</span>" : "") +
+      (tv.launcher_ok ? "" : "<span class='tag warn'>Launcher no compatible</span>");
+    var warn = tv.warnings.length ? "<div class='warnbox'>" + tv.warnings.map(esc).join("<br>") + "</div>" : "";
+    $("#tvinfo").innerHTML = "<div class='card'><div class='tvcard'><div class='tvicon'></div><div><h3 style='margin:0'>" +
+      esc(tv.brand + " " + tv.model) + "</h3><div class='faint'>" + esc(tv.device) + " · " + esc(tv.host) + "</div><div class='tags'>" + tags +
+      "</div></div><button class='btn primary' data-go='backup'>Siguiente: copia →</button></div>" + warn + "</div>";
+    refreshNav();
+  }
+
+  /* ------------------------------------------------------------ backup */
+  $("#backupbtn").addEventListener("click", function () {
+    busy(this, "Guardando…", function () {
+      return api("backup").then(function (r) {
+        state.backup = true; refreshNav();
+        $("#backupres").innerHTML = "<div class='result ok'><span class='big'>✅</span><div style='flex:1'><b>Copia guardada</b><div class='faint mono'>" +
+          esc(r.path) + "</div></div><button class='btn ghost' id='openbk'>Abrir carpeta</button><button class='btn primary' data-go='clean'>Siguiente →</button></div>";
+        $("#openbk").addEventListener("click", function () { api("open_folder", r.path).catch(quiet); });
+      });
+    }).catch(quiet);
+  });
+
+  /* ------------------------------------------------------------ clean */
+  function loadClean() {
+    state.loaded.clean = true;
+    $("#groups").innerHTML = "<div class='faint'>Leyendo los paquetes de la tele…</div>";
+    api("suggestions").then(function (s) {
+      state.rows = s.rows;
+      $("#cleanlead").innerHTML = (s.list ? "Basado en la lista probada para <b>" + esc(s.list) + "</b>." :
+        "No hay lista exacta para tu modelo: solo vienen marcados el rastreo y la publicidad claros.") +
+        " Las apps que instalaste tú no aparecen. Lo que la familia usa viene <b>sin marcar</b>.";
+      renderRows();
+      $("#cleandock").classList.toggle("on", state.page === "clean" && state.rows.length > 0);
+    }).catch(function (e) { state.loaded.clean = false; $("#groups").innerHTML = ""; toast(e.message, "err"); });
+  }
+
+  function renderRows() {
+    var groups = [
+      { k: "rec", t: "Rastreo, publicidad y sobrantes", f: function (r) { return !r.group && r.checked; } },
+      { k: "fam", t: "Apps y funciones de la familia — márcalas solo si NO las usáis", f: function (r) { return !!r.group; } },
+      { k: "opt", t: "Opcional", f: function (r) { return !r.group && !r.checked; } }
+    ];
+    var html = "";
+    groups.forEach(function (g) {
+      var rows = state.rows.filter(g.f);
+      if (!rows.length) return;
+      html += "<div class='group' data-g='" + g.k + "'><h4>" + esc(g.t) + " <span class='tag'>" + rows.length + "</span></h4><div class='card' style='padding:6px'>";
+      rows.forEach(function (r) {
+        var i = state.rows.indexOf(r);
+        html += "<div class='pkg' data-i='" + i + "' data-g='" + g.k + "'><div class='sw" + (r.checked ? " on" : "") + "'></div><div><div class='nm mono'>" +
+          esc(r.pkg) + "</div><div class='why'>" + esc(r.why) + "</div>" + (r.group ? "<div class='fam'>" + esc(r.group_label) + "</div>" : "") + "</div></div>";
+      });
+      html += "</div></div>";
+    });
+    $("#groups").innerHTML = html || "<div class='card'><h3>Nada que proponer</h3><p>Esta tele ya está limpia o no tiene paquetes conocidos que sobren.</p></div>";
+    applyFilter();
+  }
+
+  $("#groups").addEventListener("click", function (e) {
+    var row = e.target.closest(".pkg"); if (!row) return;
+    var r = state.rows[+row.getAttribute("data-i")];
+    r.checked = !r.checked;
+    $(".sw", row).classList.toggle("on", r.checked);
+    countChecked();
+  });
+  $("#search").addEventListener("input", applyFilter);
+  $$("#filter button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      $$("#filter button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      state.filter = b.getAttribute("data-f"); applyFilter();
+    });
+  });
+  function applyFilter() {
+    var q = $("#search").value.trim().toLowerCase();
+    $$(".pkg").forEach(function (el) {
+      var r = state.rows[+el.getAttribute("data-i")], g = el.getAttribute("data-g");
+      var ok = (!q || (r.pkg + " " + r.why).toLowerCase().indexOf(q) >= 0) &&
+        (state.filter === "all" || (state.filter === "rec" && g === "rec") || (state.filter === "fam" && g === "fam") || (state.filter === "on" && r.checked));
+      el.classList.toggle("hide", !ok);
+    });
+    $$(".group").forEach(function (g) { g.style.display = $$(".pkg:not(.hide)", g).length ? "" : "none"; });
+    countChecked();
+  }
+  function countChecked() { $("#ncheck").textContent = state.rows.filter(function (r) { return r.checked; }).length; }
+
+  $("#cleanbtn").addEventListener("click", function () {
+    var pkgs = state.rows.filter(function (r) { return r.checked; }).map(function (r) { return r.pkg; });
+    if (!pkgs.length) return toast("No hay nada marcado.", "err");
+    var fam = state.rows.filter(function (r) { return r.checked && r.group; }).map(function (r) { return r.group_label; });
+    var text = "Se desactivarán " + pkgs.length + " paquetes, en lotes de 5 y comprobando la tele tras cada lote. Todo se puede deshacer en Restaurar." +
+      (fam.length ? "\n\nIncluye cosas que la familia podría usar: " + fam.filter(function (v, i, a) { return a.indexOf(v) === i; }).join(", ") + "." : "");
+    confirmBox("¿Desactivar " + pkgs.length + " paquetes?", text, "Desactivar").then(function (yes) {
+      if (!yes) return;
+      modal("<div style='text-align:center'><div class='ring' id='ring' style='margin:4px auto 18px'><span id='ringtxt'>0 %</span></div><h3>Limpiando la tele</h3><p id='ringlbl'>Comprobando qué es seguro desactivar…</p></div>");
+      state.handlers.clean = function (ev) {
+        var p = Math.round(ev.value * 100 / Math.max(1, ev.total));
+        var ring = $("#ring"); if (ring) { ring.style.setProperty("--p", p); $("#ringtxt").textContent = p + " %"; $("#ringlbl").textContent = ev.label || ""; }
+      };
+      api("clean", pkgs).then(function (r) {
+        closeModal(true);
+        state.loaded.clean = false; loadClean();
+        var kept = r.kept.length ? "<details class='mt'><summary class='muted' style='cursor:pointer'>" + r.kept.length + " mantenidos por seguridad</summary><div class='mt'>" +
+          r.kept.map(function (k) { return "<div class='faint'><span class='mono'>" + esc(k.pkg) + "</span> — " + esc(k.why) + "</div>"; }).join("") + "</div></details>" : "";
+        $("#cleanres").innerHTML = "<div class='result ok mt'><span class='big'>✨</span><div style='flex:1'><b>" + r.done.length +
+          " paquetes desactivados</b><div class='faint'>Prueba Inicio, Entradas y Ajustes con el mando. Luego reinicia para comprobar que todo sigue igual.</div>" + kept +
+          "</div><button class='btn' id='rebootbtn'>Reiniciar y comprobar</button><button class='btn primary' data-go='launcher'>Siguiente →</button></div>";
+        $("#rebootbtn").addEventListener("click", function () {
+          busy(this, "Reiniciando…", function () {
+            return api("reboot_check").then(function (rr) {
+              toast(rr.reenabled.length ? "El firmware reactivó " + rr.reenabled.length + " al arrancar (se deja así)." : "La tele arrancó y todo sigue desactivado.", "ok");
+            });
+          }).catch(quiet);
+        });
+        toast(r.done.length + " paquetes desactivados.", "ok");
+      }).catch(function (e) { closeModal(false); toast(e.message, "err"); });
+    });
+  });
+
+  /* ------------------------------------------------------------ launcher */
+  function loadLauncher() {
+    api("lumen_status").then(function (s) {
+      $("#lv-tv").textContent = s.installed || "No instalado";
+      $("#lv-gh").textContent = s.latest || "—";
+      $("#installbtn").textContent = s.installed ? (s.latest && s.latest !== s.installed ? "Actualizar a " + s.latest : "Reinstalar") : "Instalar desde GitHub";
+      $("#installbtn").disabled = !s.launcher_ok;
+      var isHome = s.home && s.home.indexOf("lumentv") >= 0;
+      $("#homestate").innerHTML = isHome ? "<span class='tag ok'>Lumen TV ya es la pantalla de Inicio</span>" :
+        "<span class='tag'>Inicio actual: " + esc(s.home || "?") + "</span>";
+      $("#homebtn").disabled = !s.installed;
+    }).catch(function (e) { toast(e.message, "err"); });
+    if (!state.loaded.dock) {
+      api("dock_candidates").then(function (d) { state.apps = d.apps; state.loaded.dock = true; renderDock(); }).catch(quiet);
+    }
+  }
+
+  function install(path) {
+    var btn = $("#installbtn"), bar = $("#instbar");
+    bar.style.display = "block"; $("i", bar).style.width = "4%";
+    state.handlers.install = function (ev) { $("#instlabel").textContent = ev.label || ""; $("i", bar).style.width = Math.round(ev.value * 100 / Math.max(1, ev.total)) + "%"; };
+    state.handlers.push = function (ev) { $("i", bar).style.width = Math.round(33 + ev.value * 60 / Math.max(1, ev.total)) + "%"; $("#instlabel").textContent = "Enviando a la tele · " + ev.value + "/" + ev.total; };
+    busy(btn, "Instalando…", function () {
+      return api("install_lumen", path || null).then(function (r) {
+        $("i", bar).style.width = "100%"; $("#instlabel").textContent = "Lumen TV " + r.installed + " instalado";
+        toast("Lumen TV " + r.installed + " instalado.", "ok");
+        loadLauncher();
+        return confirmBox("¿Hacer ahora Lumen TV la pantalla de Inicio?", "El botón Inicio del mando abrirá Lumen TV.", "Sí, hacerlo Inicio").then(function (y) { if (y) makeHome(); });
+      });
+    }).catch(quiet);
+  }
+  $("#installbtn").addEventListener("click", function () { install(null); });
+  $("#apkbtn").addEventListener("click", function () {
+    api("pick_apk").then(function (p) { if (p) install(p); }).catch(function (e) { toast(e.message, "err"); });
+  });
+
+  function makeHome() {
+    var btn = $("#homebtn");
+    busy(btn, "Configurando…", function () {
+      return api("make_home").then(function (r) {
+        loadLauncher();
+        if (!r.stock.length) { toast("Lumen TV es la pantalla de Inicio.", "ok"); return; }
+        return confirmBox("¿Retirar el launcher de serie?", "Lumen TV ya es Inicio. Desactivar " + r.stock.join(", ") +
+          " evita que vuelva a aparecer. Si al pulsar Inicio no saliera Lumen TV, se reactiva solo.", "Retirarlo").then(function (y) {
+          if (!y) return;
+          return api("take_home").then(function () { toast("Hecho. Prueba Inicio, Entradas y los botones de apps del mando.", "ok"); loadLauncher(); });
+        });
+      });
+    }).catch(quiet);
+  }
+  $("#homebtn").addEventListener("click", makeHome);
+
+  $$("#cols button").forEach(function (b) {
+    b.addEventListener("click", function () { state.cols = +b.textContent; state.slots = state.slots.slice(0, state.cols); renderDock(); });
+  });
+  function renderDock() {
+    $$("#cols button").forEach(function (b) { b.classList.toggle("on", +b.textContent === state.cols); });
+    var slots = $("#slots");
+    slots.style.gridTemplateColumns = "repeat(" + state.cols + ", minmax(0,1fr))";
+    var html = "";
+    for (var i = 0; i < state.cols; i++) {
+      var pkg = state.slots[i];
+      html += pkg ? "<div class='slot full' draggable='true' data-s='" + i + "'>" + esc(name(pkg)) + "<span class='x' data-x='" + i + "'>✕</span></div>"
+                  : "<div class='slot' data-s='" + i + "'>Hueco " + (i + 1) + "</div>";
+    }
+    slots.innerHTML = html;
+    $("#apps").innerHTML = state.apps.map(function (a) {
+      return "<span class='appchip" + (state.slots.indexOf(a.pkg) >= 0 ? " used" : "") + "' data-p='" + esc(a.pkg) + "' title='" + esc(a.pkg) + "'>" + esc(a.name) + "</span>";
+    }).join("") || "<span class='faint'>Conecta con la tele para ver sus apps.</span>";
+  }
+  function name(pkg) { for (var i = 0; i < state.apps.length; i++) if (state.apps[i].pkg === pkg) return state.apps[i].name; return pkg; }
+  $("#apps").addEventListener("click", function (e) {
+    var c = e.target.closest(".appchip"); if (!c) return;
+    var free = -1; for (var i = 0; i < state.cols; i++) if (!state.slots[i]) { free = i; break; }
+    if (free < 0) return toast("El dock está lleno: quita una app o añade huecos.", "err");
+    state.slots[free] = c.getAttribute("data-p"); renderDock();
+  });
+  var dragFrom = null;
+  $("#slots").addEventListener("click", function (e) {
+    var x = e.target.closest("[data-x]"); if (!x) return;
+    state.slots.splice(+x.getAttribute("data-x"), 1); renderDock();
+  });
+  $("#slots").addEventListener("dragstart", function (e) { var s = e.target.closest(".slot.full"); if (s) { dragFrom = +s.getAttribute("data-s"); e.dataTransfer.effectAllowed = "move"; } });
+  $("#slots").addEventListener("dragover", function (e) { var s = e.target.closest(".slot"); if (s && dragFrom !== null) { e.preventDefault(); $$("#slots .slot").forEach(function (x) { x.classList.toggle("over", x === s); }); } });
+  $("#slots").addEventListener("drop", function (e) {
+    var s = e.target.closest(".slot"); if (!s || dragFrom === null) return;
+    e.preventDefault();
+    var to = +s.getAttribute("data-s"), item = state.slots[dragFrom];
+    state.slots.splice(dragFrom, 1); state.slots.splice(Math.min(to, state.slots.length), 0, item);
+    dragFrom = null; renderDock();
+  });
+  $("#slots").addEventListener("dragend", function () { dragFrom = null; $$("#slots .slot").forEach(function (x) { x.classList.remove("over"); }); });
+  $("#dockbtn").addEventListener("click", function () {
+    var apps = state.slots.filter(Boolean);
+    if (!apps.length) return toast("Añade al menos una app al dock.", "err");
+    busy(this, "Enviando…", function () { return api("push_dock", apps, state.cols).then(function () { toast("Dock enviado. Mira la tele.", "ok"); }); }).catch(quiet);
+  });
+
+  /* ------------------------------------------------------------ extras */
+  $("#dnson").addEventListener("click", function () {
+    var btn = this;
+    confirmBox("¿Activar el bloqueo de anuncios?", "¿Tu router ya filtra o enruta por dominio (Pi-hole, AdGuard Home, una VPN con listas)? Si es así, pulsa Cancelar: el DNS privado se saltaría esas reglas.", "Activar").then(function (y) {
+      if (y) busy(btn, "Activando…", function () { return api("dns", true).then(function () { toast("DNS con bloqueo de anuncios activado. Comprueba que una app reproduce bien.", "ok"); }); }).catch(quiet);
+    });
+  });
+  $("#dnsoff").addEventListener("click", function () { busy(this, "Quitando…", function () { return api("dns", false).then(function () { toast("DNS en automático.", "ok"); }); }).catch(quiet); });
+  $("#dreambtn").addEventListener("click", function () { busy(this, "Aplicando…", function () { return api("screensaver").then(function () { toast("Salvapantallas: reloj de Lumen TV.", "ok"); }); }).catch(quiet); });
+
+  /* ------------------------------------------------------------ restore */
+  $("#restorebtn").addEventListener("click", function () {
+    var btn = this;
+    confirmBox("¿Restaurar todo?", "Se reactiva todo lo que Lumen desactivó y vuelven el Inicio, el DNS y el salvapantallas de antes.", "Restaurar", true).then(function (y) {
+      if (y) busy(btn, "Restaurando…", function () { return api("restore").then(function () { state.loaded = {}; toast("Tele restaurada.", "ok"); }); }).catch(quiet);
+    });
+  });
+  $("#enablebtn").addEventListener("click", function () {
+    var p = $("#onepkg").value.trim(); if (!p) return;
+    busy(this, "Reactivando…", function () { return api("enable", p).then(function (out) { toast(out || "Hecho.", "ok"); }); }).catch(quiet);
+  });
+
+  /* ------------------------------------------------------------ close */
+  $$("#closelist .check").forEach(function (c) { c.addEventListener("click", function () { c.classList.toggle("on"); }); });
+  $("#portbtn").addEventListener("click", function () {
+    var host = $("#chkhost").value.trim(); if (!host) return toast("Escribe la IP de la tele.", "err");
+    busy(this, "Comprobando…", function () {
+      return api("port_check", host, parseInt($("#chkport").value, 10) || 5555).then(function (r) {
+        var map = {
+          refused: ["ok", "🔒", "Cerrado", "La tele rechaza conexiones ADB: la puerta está cerrada."],
+          open: ["bad", "🔓", "Sigue abierto", "Desactiva la depuración en la tele, reiníciala y vuelve a comprobar."],
+          timeout: ["unk", "💤", "Sin respuesta", "No prueba nada: la tele puede estar en reposo. Enciéndela y repite."]
+        }[r.state];
+        $("#portres").innerHTML = "<div class='result " + map[0] + "'><span class='big'>" + map[1] + "</span><div><b>" + map[2] + "</b><div class='faint'>" + map[3] + "</div></div></div>";
+        if (r.state === "refused") {
+          state.tv = null; refreshNav(); $("#tvchip").classList.remove("live"); $("#tvchiptext").textContent = "Sin conectar";
+        }
+      });
+    }).catch(quiet);
+  });
+
+  /* ------------------------------------------------------------ log drawer and start */
+  $("#logbtn").addEventListener("click", function () { $("#log").classList.toggle("on"); this.classList.toggle("on"); });
+  $("#logclose").addEventListener("click", function () { $("#log").classList.remove("on"); $("#logbtn").classList.remove("on"); });
+
+  // An image that failed to load (a busy embedded server, an antivirus scanning local traffic) gets two retries.
+  $$("img").forEach(function (img) {
+    var tries = 0;
+    function retry() { if (tries++ < 2) setTimeout(function () { img.src = img.getAttribute("src").split("?")[0] + "?r=" + tries; }, 300 * tries); }
+    img.addEventListener("error", retry);
+    if (img.complete && !img.naturalWidth) retry();
+  });
+
+  refreshNav();
+  renderDock();
+  ready.then(function (mode) {
+    if (mode === "http") pollEvents();
+    api("info").then(function (i) { $("#appver").textContent = "Versión " + i.version; }).catch(quiet);
+    checkAppUpdate();
+  });
+})();

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen TV</title>
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="grain"></div>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><img src="img/logo.png" alt=""><div><b>Lumen TV</b><small id="appver">…</small></div></div>
+    <nav class="steps" id="nav">
+      <button data-go="welcome" class="on"><span class="num">★</span>Bienvenida</button>
+      <button data-go="connect"><span class="num">1</span>Conectar</button>
+      <button data-go="backup" data-need="tv"><span class="num">2</span>Copia de seguridad</button>
+      <button data-go="clean" data-need="backup"><span class="num">3</span>Limpieza</button>
+      <button data-go="launcher" data-need="tv"><span class="num">4</span>Launcher</button>
+      <button data-go="extras" data-need="tv"><span class="num">5</span>Extras</button>
+      <button data-go="restore" data-need="tv"><span class="num">6</span>Restaurar</button>
+      <button data-go="close"><span class="num">7</span>Cerrar ADB</button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="foot">
+      <button data-url="https://linxklawyt.github.io/lumen-tv/guia.html">📖&nbsp; Guía</button>
+      <button data-url="https://linxklawyt.github.io/lumen-tv/faq.html">💬&nbsp; Preguntas</button>
+      <button data-url="https://github.com/LINXKLAWYT/lumen-tv">⌘&nbsp; GitHub</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="title">Bienvenida</h1>
+      <div class="sp"></div>
+      <span class="chip" id="tvchip"><span class="dot"></span><span id="tvchiptext">Sin conectar</span></span>
+      <button class="iconbtn" id="logbtn" title="Registro">☰</button>
+    </header>
+
+    <div class="stage">
+      <!-- ============ WELCOME ============ -->
+      <section class="page on" id="p-welcome" data-title="Bienvenida">
+        <div id="updbanner"></div>
+        <div class="hero">
+          <div>
+            <div class="faint rise" style="letter-spacing:.16em;text-transform:uppercase;color:var(--accent)">Android TV · Google TV</div>
+            <h2 class="rise">Tu tele, <b>sin anuncios ni rastreo</b>.<br>Y bonita.</h2>
+            <p class="lead rise">En unos minutos: copia de seguridad, limpieza segura de lo que sobra y una pantalla de Inicio
+              estilo Apple TV que se actualiza sola. Todo se puede deshacer.</p>
+            <div class="row rise"><button class="btn primary big" data-go="connect">Empezar →</button>
+              <button class="btn ghost" data-url="https://linxklawyt.github.io/lumen-tv/guia.html">Leer la guía</button></div>
+          </div>
+          <div class="rise">
+            <div class="tv"><div class="shots" id="shots">
+              <img src="img/cristal.png" class="on" alt=""><img src="img/neon.png" alt=""><img src="img/cine.png" alt="">
+            </div></div>
+            <div class="dots" id="shotdots"><i class="on"></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="grid g3 mt2">
+          <div class="card rise"><div class="ico">🛡️</div><h3>Seguro</h3><p>Nunca toca el núcleo de Android, Play Store, el mando ni las entradas HDMI. Nada se desinstala.</p></div>
+          <div class="card rise"><div class="ico">🎨</div><h3>Tres estilos</h3><p>Cristal, Neón y Cine. Cámbialo cuando quieras con el mando.</p></div>
+          <div class="card rise"><div class="ico">🔄</div><h3>Siempre al día</h3><p>La tele y esta app buscan versiones nuevas solas.</p></div>
+        </div>
+      </section>
+
+      <!-- ============ CONNECT ============ -->
+      <section class="page" id="p-connect" data-title="Conectar con la TV">
+        <p class="lead">La TV y este ordenador deben estar en la misma red. Primero activa la depuración en la TV.</p>
+        <div class="grid g2">
+          <div class="card rise">
+            <h3>En la TV</h3>
+            <ol class="steplist mt">
+              <li><span><b>Ajustes › Preferencias del dispositivo › Información</b> (o Sistema › Acerca de).</span></li>
+              <li><span>Pulsa <b>7 veces</b> sobre <b>Compilación</b> hasta ver “Ya eres desarrollador”.</span></li>
+              <li><span>Vuelve atrás, entra en <b>Opciones para desarrolladores</b> y activa <b>Depuración USB</b>
+                (y <i>Depuración de red</i> si aparece).</span></li>
+              <li><span>¿Solo tienes <i>Depuración inalámbrica</i>? Mira la <a href="#" data-url="https://linxklawyt.github.io/lumen-tv/guia.html#googletv">guía de Google TV</a>.</span></li>
+            </ol>
+          </div>
+          <div class="card rise" id="findcard">
+            <h3>Buscar la TV</h3>
+            <div class="radar" id="radar"><i></i><i></i><i></i><div class="sweep"></div><div class="core"></div></div>
+            <div class="row" style="justify-content:center"><button class="btn primary" id="findbtn">Buscar en mi red</button></div>
+            <div class="bar mt" id="scanbar" style="display:none"><i></i></div>
+            <div class="tvlist" id="tvlist"></div>
+            <div class="row mt">
+              <input class="field" id="ip" placeholder="o escribe la IP: 192.168.1.50" style="flex:1">
+              <input class="field" id="port" value="5555" style="width:88px" title="Puerto">
+              <button class="btn" id="connectbtn">Conectar</button>
+            </div>
+          </div>
+        </div>
+        <div id="tvinfo" class="mt"></div>
+      </section>
+
+      <!-- ============ BACKUP ============ -->
+      <section class="page" id="p-backup" data-title="Copia de seguridad">
+        <p class="lead">Antes de cambiar nada guardamos en tu ordenador la lista de apps, los ajustes y los datos del sistema de la TV.</p>
+        <div class="card rise" style="max-width:640px">
+          <div class="ico">💾</div>
+          <h3>Copia completa de la configuración</h3>
+          <p>Paquetes instalados y desactivados, propiedades del sistema, ajustes globales, seguros y del sistema, pantalla de Inicio y usuarios.</p>
+          <div class="row mt"><button class="btn primary" id="backupbtn">Hacer copia de seguridad</button></div>
+          <div id="backupres"></div>
+        </div>
+      </section>
+
+      <!-- ============ CLEAN ============ -->
+      <section class="page" id="p-clean" data-title="Limpieza">
+        <p class="lead" id="cleanlead">Cargando la propuesta…</p>
+        <div class="toolbar">
+          <input class="field" id="search" placeholder="Buscar un paquete…">
+          <div class="seg" id="filter">
+            <button data-f="all" class="on">Todos</button><button data-f="rec">Recomendados</button><button data-f="fam">Familia</button><button data-f="on">Marcados</button>
+          </div>
+        </div>
+        <div id="groups"></div>
+        <div id="cleanres"></div>
+      </section>
+
+      <!-- ============ LAUNCHER ============ -->
+      <section class="page" id="p-launcher" data-title="Launcher Lumen TV">
+        <p class="lead">Lumen TV sustituye la pantalla de Inicio de la tele. Se actualiza solo desde GitHub: cuando hay versión nueva, la tele te la ofrece.</p>
+        <div class="grid g2">
+          <div class="card rise">
+            <h3>1 · Instalar</h3>
+            <div class="ver mt"><div><small>En la TV</small><b id="lv-tv">—</b></div><div><small>Última en GitHub</small><b id="lv-gh">—</b></div></div>
+            <div class="bar mt" id="instbar" style="display:none"><i></i></div>
+            <div class="faint mt" id="instlabel"></div>
+            <div class="row mt"><button class="btn primary" id="installbtn">Instalar desde GitHub</button><button class="btn ghost" id="apkbtn">Desde un APK…</button></div>
+          </div>
+          <div class="card rise">
+            <h3>2 · Pantalla de Inicio</h3>
+            <p>Hace que el botón Inicio del mando abra Lumen TV. El launcher de serie solo se desactiva si Lumen ya funciona, y se reactiva solo si algo falla.</p>
+            <div id="homestate" class="mt"></div>
+            <div class="row mt"><button class="btn primary" id="homebtn">Hacer Lumen TV el Inicio</button></div>
+          </div>
+        </div>
+        <div class="card rise mt">
+          <div class="row"><h3 style="margin:0">3 · Tu dock</h3><div class="sp" style="flex:1"></div>
+            <span class="muted">Huecos</span><div class="seg" id="cols"><button>4</button><button>5</button><button>6</button><button>7</button></div></div>
+          <p class="mt">Toca una app para añadirla. Arrastra para cambiar el orden.</p>
+          <div class="slots" id="slots"></div>
+          <div class="apps" id="apps"></div>
+          <div class="row mt"><button class="btn primary" id="dockbtn">Enviar dock a la TV</button>
+            <span class="faint">El estilo (Cristal, Neón o Cine) se elige en la tele: mantén OK sobre Ajustes › Ajustes del lanzador.</span></div>
+        </div>
+      </section>
+
+      <!-- ============ EXTRAS ============ -->
+      <section class="page" id="p-extras" data-title="Extras">
+        <p class="lead">Opcional.</p>
+        <div class="grid g2">
+          <div class="card rise">
+            <div class="ico">🚫</div>
+            <h3>Bloqueo de anuncios por DNS</h3>
+            <p>DNS privado de AdGuard (Android 9+): bloquea anuncios y rastreadores en muchas apps, pero no los de YouTube.
+              Si tu router ya filtra (Pi-hole, AdGuard Home, VPN), no lo actives.</p>
+            <div class="row mt"><button class="btn primary" id="dnson">Activar</button><button class="btn ghost" id="dnsoff">Quitar</button></div>
+          </div>
+          <div class="card rise">
+            <div class="ico">🕰️</div>
+            <h3>Salvapantallas de reloj</h3>
+            <p>Un reloj que se mueve suavemente sobre negro cuando la tele está en reposo. Necesita Lumen TV instalado.</p>
+            <div class="row mt"><button class="btn primary" id="dreambtn">Usar el reloj de Lumen TV</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RESTORE ============ -->
+      <section class="page" id="p-restore" data-title="Restaurar">
+        <p class="lead">Deshace lo que hizo Lumen TV en esta tele.</p>
+        <div class="grid g2">
+          <div class="card rise">
+            <div class="ico">↩️</div>
+            <h3>Restaurar todo como estaba</h3>
+            <p>Reactiva lo desactivado y devuelve el Inicio, el DNS y el salvapantallas de antes. Lo que ya venía desactivado de fábrica sigue igual.</p>
+            <div class="row mt"><button class="btn danger" id="restorebtn">Restaurar todo</button></div>
+          </div>
+          <div class="card rise">
+            <div class="ico">🔓</div>
+            <h3>Reactivar una sola app</h3>
+            <p>Escribe el nombre del paquete, por ejemplo <code>com.google.android.katniss</code> (el Asistente).</p>
+            <div class="row mt"><input class="field" id="onepkg" placeholder="com.ejemplo.app" style="flex:1"><button class="btn" id="enablebtn">Reactivar</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CLOSE ============ -->
+      <section class="page" id="p-close" data-title="Cerrar ADB">
+        <p class="lead">La depuración deja un puerto sin cifrar: cualquiera en tu red podría controlar la tele. Ciérralo al terminar.
+          Lumen TV se sigue actualizando solo sin él.</p>
+        <div class="grid g2">
+          <div class="card rise" id="closelist">
+            <h3>En la TV › Opciones para desarrolladores</h3>
+            <div class="check mt"><span class="box"></span><span class="t">Pulsa <b>Revocar autorizaciones de depuración USB</b></span></div>
+            <div class="check"><span class="box"></span><span class="t">Desactiva <b>Depuración USB</b></span></div>
+            <div class="check"><span class="box"></span><span class="t">Desactiva <b>Depuración de red / inalámbrica</b> si la activaste</span></div>
+            <div class="check"><span class="box"></span><span class="t">Reinicia la tele: Ajustes › Preferencias del dispositivo › Información › <b>Reiniciar</b></span></div>
+          </div>
+          <div class="card rise">
+            <h3>Comprobar que está cerrado</h3>
+            <p>Con la tele encendida tras reiniciar. Solo “cerrado” lo demuestra.</p>
+            <div class="row mt"><input class="field" id="chkhost" placeholder="IP de la TV" style="flex:1"><input class="field" id="chkport" value="5555" style="width:88px"></div>
+            <div class="row mt"><button class="btn primary" id="portbtn">Comprobar</button></div>
+            <div id="portres"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="dock" id="cleandock">
+  <span class="count"><b id="ncheck">0</b> marcados para desactivar</span>
+  <div class="sp"></div>
+  <span class="faint">En lotes de 5, comprobando la tele tras cada uno</span>
+  <button class="btn primary" id="cleanbtn">Desactivar los marcados</button>
+</div>
+
+<div class="log" id="log"><header><b style="color:var(--text)">Registro</b><span class="sp" style="flex:1"></span><button class="iconbtn" id="logclose">✕</button></header><pre id="logtext"></pre></div>
+<div class="toasts" id="toasts"></div>
+<div class="veil" id="veil"><div class="modal" id="modal"></div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
