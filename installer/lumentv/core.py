@@ -287,20 +287,22 @@ def is_lumen_in_front(tv):
 
 
 def make_home(tv, p, log):
-    """Lumen as the preferred Home. Returns True once Home really opens it."""
+    """Lumen as the preferred Home. Returns True when Home already opens it; False when a stock launcher with a
+    higher priority still wins (then take_home() is the way, and the caller offers it)."""
     rec = load_record(p)
     owner = safety.home_owner(tv)
     if not rec.get("home_before") and owner and owner != LUMEN_PKG:
         rec["home_before"] = owner     # what Restore gives Home back to
         save_record(p, rec)
     tv.sh(f"cmd package set-home-activity {LUMEN_HOME}")
-    tv.sh(f"am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n {LUMEN_HOME}")
     owner = safety.home_owner(tv)
-    log(f"Inicio ahora responde: {owner or 'desconocido'}")
-    ok = is_lumen_in_front(tv)
-    log("Lumen TV está en pantalla al pulsar Inicio." if ok else
-        "Al pulsar Inicio todavía se abre otra app: hace falta desactivar el launcher de serie.")
-    return owner == LUMEN_PKG or ok
+    ok = owner == LUMEN_PKG and is_lumen_in_front(tv)
+    if ok:
+        log("Lumen TV ya es la pantalla de Inicio.")
+    else:
+        log("El launcher de serie de esta tele tiene prioridad sobre las apps instaladas: para que Inicio abra "
+            "Lumen TV hay que desactivarlo (se reactiva solo si algo falla).")
+    return ok
 
 
 def stock_launchers(tv, p):
@@ -310,23 +312,25 @@ def stock_launchers(tv, p):
 
 
 def take_home(tv, p, log):
-    """Disable the stock launcher(s) once Lumen is Home; undo at once if Home does not come back to Lumen."""
-    if safety.home_owner(tv) != LUMEN_PKG and not is_lumen_in_front(tv):
-        raise TvError("Lumen TV aún no es Inicio: no se toca el launcher de serie.")
+    """Disable the stock launcher(s) so Home opens Lumen; undo at once if Home does not come back to Lumen."""
+    claims = safety.home_claims(tv)
+    if not any(c.startswith(LUMEN_PKG + "/") for c in claims):
+        raise TvError("Lumen TV no está instalado o no responde a Inicio: instálalo primero.")
     stock = stock_launchers(tv, p)
     if p["cvte"]:
         stock = [s for s in stock if not s.startswith("com.cvte.tv.launcher")]
     if not stock:
         log("No hay launcher de serie que desactivar.")
-        return []
-    done, kept = disable(tv, p, stock, log, batch=1)
+    done, kept = disable(tv, p, stock, log, batch=1) if stock else ([], {})
+    tv.sh(f"cmd package set-home-activity {LUMEN_HOME}")
     if not is_lumen_in_front(tv):
         log("Inicio no abre Lumen TV: se reactiva el launcher de serie.")
         for s in done:
             enable(tv, s)
-        tv.sh(f"cmd package set-home-activity {LUMEN_HOME}")
-        raise TvError("En esta TV otra app recupera Inicio (p. ej. el asistente de configuración de Google TV). "
-                      "Consulta la guía, apartado 'Google TV'.")
+        tv.sh("input keyevent HOME")
+        raise TvError("En esta tele otra app recupera Inicio (p. ej. el asistente de configuración de Google TV). "
+                      "Se ha dejado todo como estaba. Consulta la guía, apartado 'Google TV'.")
+    log("Lumen TV es la pantalla de Inicio.")
     return done
 
 

@@ -373,9 +373,12 @@
     busy(btn, "Configurando…", function () {
       return api("make_home").then(function (r) {
         loadLauncher();
-        if (!r.stock.length) { toast("Lumen TV es la pantalla de Inicio.", "ok"); return; }
-        return confirmBox("¿Retirar el launcher de serie?", "Lumen TV ya es Inicio. Desactivar " + r.stock.join(", ") +
-          " evita que vuelva a aparecer. Si al pulsar Inicio no saliera Lumen TV, se reactiva solo.", "Retirarlo").then(function (y) {
+        if (r.ok) { toast("Lumen TV es la pantalla de Inicio.", "ok"); return; }
+        if (!r.stock.length) { toast("Inicio todavía abre otra app y no hay launcher de serie que retirar. Mira la guía.", "err"); return; }
+        return confirmBox("Falta retirar el launcher de serie",
+          "Esta tele da prioridad a su pantalla de Inicio de serie, así que para que el botón Inicio abra Lumen TV hay que desactivarla." +
+          "\n\nSe desactiva, se pulsa Inicio y se comprueba que aparece Lumen TV. Si no apareciera, se reactiva al instante. Y siempre puedes volver atrás en Restaurar.",
+          "Retirarlo y usar Lumen TV").then(function (y) {
           if (!y) return;
           return api("take_home").then(function () { toast("Hecho. Prueba Inicio, Entradas y los botones de apps del mando.", "ok"); loadLauncher(); });
         });

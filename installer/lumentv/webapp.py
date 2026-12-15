@@ -280,9 +280,7 @@ class Api:
         def work():
             self._need_tv()
             ok = core.make_home(self._tv, self._probe, self._log)
-            if not ok:
-                raise TvError("No se pudo hacer Inicio a Lumen TV.")
-            return {"stock": core.stock_launchers(self._tv, self._probe)}
+            return {"ok": ok, "stock": [] if ok else core.stock_launchers(self._tv, self._probe)}
         return self._run(work)
 
     def take_home(self):

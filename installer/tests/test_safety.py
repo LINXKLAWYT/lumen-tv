@@ -87,6 +87,28 @@ class Safety(unittest.TestCase):
         self.assertEqual(todo, ["com.google.android.tvlauncher"])
 
 
+    def test_higher_priority_stock_launcher_may_go_when_lumen_answers_home(self):
+        # Sony Android TV 9: tvlauncher (priority 2) still owns Home although Lumen is installed and preferred.
+        tv = FakeTV({
+            "pm list packages": "package:com.google.android.tvlauncher\npackage:io.lumen\n",
+            "dumpsys package com.google.android.tvlauncher": "Package [com.google.android.tvlauncher]\n",
+            safety.HOME_QUERY: "com.google.android.tvlauncher/.MainActivity\n",
+            safety.CLAIM_QUERY: "  com.google.android.tvlauncher/.MainActivity\n  io.lumen/com.gathin.tvhome.MainActivity\n",
+        })
+        todo, kept = safety.guard(tv, ["com.google.android.tvlauncher"], "io.lumen", lambda m: None)
+        self.assertEqual(todo, ["com.google.android.tvlauncher"])
+
+    def test_stock_launcher_kept_without_lumen(self):
+        tv = FakeTV({
+            "pm list packages": "package:com.google.android.tvlauncher\n",
+            "dumpsys package com.google.android.tvlauncher": "Package [com.google.android.tvlauncher]\n",
+            safety.HOME_QUERY: "com.google.android.tvlauncher/.MainActivity\n",
+            safety.CLAIM_QUERY: "  com.google.android.tvlauncher/.MainActivity\n",
+        })
+        todo, kept = safety.guard(tv, ["com.google.android.tvlauncher"], "io.lumen", lambda m: None)
+        self.assertEqual(todo, [])
+
+
 class Catalog(unittest.TestCase):
     def test_lists_load_and_parse(self):
         ls = catalog.lists()

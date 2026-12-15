@@ -179,10 +179,13 @@ def guard(tv, pkgs, lumen_pkg, log):
     owner = home_owner(tv)
     claims = home_claims(tv)
     launchers = launchers_in(claims)
+    # Lumen installed, enabled and answering HOME: the TV keeps a Home if the stock launcher goes. On TVs whose
+    # stock launcher has a higher priority (Sony: 2 against 0) Lumen can only become Home this way.
+    lumen_answers = any(c.startswith(lumen_pkg + "/") for c in claims) and lumen_pkg not in todo
     for p in list(todo):
         if p not in launchers and p not in KNOWN_LAUNCHERS:
             continue
-        if owner and owner == lumen_pkg and p != lumen_pkg:
+        if p != lumen_pkg and ((owner and owner == lumen_pkg) or lumen_answers):
             # Lumen is the preferred Home already, so a stock launcher may go; the caller checks
             # mFocusedApp after the next Home press (setupwraith's RecoveryActivity can still win, #1573).
             continue
