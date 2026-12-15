@@ -1,0 +1,132 @@
+# Publishes a Lumen TV release when a tag like v1.2.3 is pushed:
+#   lumen-tv.apk                  the launcher, signed with the project key (secrets below)
+#   update.json                   what every installed Lumen TV reads once a day to offer the update
+#   LumenTV-Installer-*.zip/.exe  the installer for Windows, macOS and Linux
+# Secrets (Settings > Secrets and variables > Actions):
+#   LUMEN_KEYSTORE_B64        the keystore, base64
+#   LUMEN_KEYSTORE_PASSWORD   its password (also the key password)
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Version from the tag
+        id: v
+        run: |
+          V="${TAG#v}"
+          IFS=. read -r MA MI PA <<< "$V"
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$((MA * 10000 + MI * 100 + PA))" >> "$GITHUB_OUTPUT"
+      - name: Build and sign
+        working-directory: launcher
+        env:
+          LUMEN_KEYSTORE_B64: ${{ secrets.LUMEN_KEYSTORE_B64 }}
+          LUMEN_KEYSTORE_PASSWORD: ${{ secrets.LUMEN_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$LUMEN_KEYSTORE_B64" || { echo "LUMEN_KEYSTORE_B64 secret missing: an unsigned update could never install over the last one" >&2; exit 1; }
+          echo "$LUMEN_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lumentv.jks"
+          export LUMEN_KEYSTORE="$RUNNER_TEMP/lumentv.jks" LUMEN_KEY_ALIAS=lumentv
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PversionCode=${{ steps.v.outputs.code }} -PversionName=${{ steps.v.outputs.name }}
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/lumen-tv.apk"
+          rm -f "$RUNNER_TEMP/lumentv.jks"
+      - name: update.json
+        run: |
+          SHA=$(sha256sum lumen-tv.apk | cut -d' ' -f1)
+          NOTES=$(git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN/,$d')
+          python3 - "$SHA" "$NOTES" <<'EOF'
+          import json, os, sys
+          tag = os.environ["TAG"]
+          json.dump({
+              "versionCode": int("${{ steps.v.outputs.code }}"),
+              "versionName": "${{ steps.v.outputs.name }}",
+              "apk": f"https://github.com/${{ github.repository }}/releases/download/{tag}/lumen-tv.apk",
+              "sha256": sys.argv[1],
+              "notes": sys.argv[2].strip(),
+          }, open("update.json", "w"), ensure_ascii=False, indent=2)
+          EOF
+          cat update.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: |
+            lumen-tv.apk
+            update.json
+
+  installer:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            out: LumenTV-Installer-Windows
+          - os: macos-latest
+            out: LumenTV-Installer-macOS
+          - os: ubuntu-latest
+            out: LumenTV-Installer-Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        working-directory: installer
+        shell: bash
+        run: |
+          python -m pip install -r requirements.txt pyinstaller==6.11.1
+          python -m PyInstaller --noconfirm --onefile --windowed --name LumenTV-Installer \
+            --add-data "lumentv/data:lumentv/data" LumenTV.py
+      - name: Package
+        working-directory: installer/dist
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            Windows) cp LumenTV-Installer.exe "$GITHUB_WORKSPACE/${{ matrix.out }}.exe" ;;
+            macOS)   ditto -c -k --keepParent LumenTV-Installer.app "$GITHUB_WORKSPACE/${{ matrix.out }}.zip" ;;
+            Linux)   chmod +x LumenTV-Installer && tar czf "$GITHUB_WORKSPACE/${{ matrix.out }}.tar.gz" LumenTV-Installer ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.out }}
+          path: ${{ matrix.out }}.*
+
+  publish:
+    needs: [apk, installer]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Lumen TV ${{ env.TAG }}
+          files: out/*
+          fail_on_unmatched_files: true

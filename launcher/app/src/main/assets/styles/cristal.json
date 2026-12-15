@@ -1,0 +1,9 @@
+{
+  "glass_style": "glass",
+  "dock_glass": true,
+  "sky_intensity": 45,
+  "glow_style": "radial",
+  "ambient_glow": true,
+  "focus_overshoot": true,
+  "fade_rows": true
+}

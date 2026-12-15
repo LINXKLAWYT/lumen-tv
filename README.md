@@ -1,0 +1,76 @@
+# Lumen TV
+
+**Limpia tu Android TV o Google TV y ponle una pantalla de Inicio propia, estilo Apple TV, que se actualiza sola.**
+
+Lumen TV son dos piezas:
+
+| | Qué es |
+|---|---|
+| **Lumen TV Installer** | Programa para Windows, macOS y Linux. Se conecta a la TV por la red y, paso a paso y sin saber nada técnico: hace una copia de seguridad, desactiva el rastreo, la publicidad y las apps preinstaladas que no usas, instala Lumen TV y lo deja como Inicio. Todo se puede deshacer. |
+| **Lumen TV (launcher)** | La pantalla de Inicio: fondo negro, dock de apps abajo, reloj grande, botones de Entradas, Wi-Fi y Ajustes, y tres estilos (**Cristal**, **Neón** y **Cine**). Una vez al día mira si hay versión nueva en GitHub y te ofrece instalarla con un clic del mando. |
+
+Funciona en Android TV y Google TV con Android 8.0 o superior (la limpieza también en versiones anteriores).
+No funciona en TV que no son Android (Samsung Tizen, LG webOS, Roku, Hisense VIDAA, Vizio SmartCast).
+
+## Descargar
+
+Última versión: **[Releases](https://github.com/LINXKLAWYT/lumen-tv/releases/latest)**
+
+- Windows: `LumenTV-Installer-Windows.exe`
+- macOS: `LumenTV-Installer-macOS.zip` (descomprime y abre; la primera vez: clic derecho > Abrir)
+- Linux: `LumenTV-Installer-Linux.tar.gz` (`tar xzf …` y `./LumenTV-Installer`)
+
+El instalador descarga solo la última versión de Lumen TV. No necesitas Python, Java ni nada más.
+
+## Cómo se usa (5 minutos)
+
+1. **En la TV**, activa las Opciones de desarrollador: *Ajustes > Preferencias del dispositivo > Información*, pulsa
+   7 veces *Compilación*. Dentro de *Opciones de desarrollador* activa **Depuración USB** (y *Depuración de red* si
+   existe).
+2. **Abre Lumen TV Installer** y sigue las pestañas en orden:
+   1. **Conectar**: *Buscar en mi red* y *Conectar*. Acepta en la TV *¿Permitir depuración USB?*.
+   2. **Copia de seguridad**.
+   3. **Limpieza**: revisa la propuesta y pulsa *Desactivar los marcados*. Las apps que usa la familia (Netflix,
+      YouTube, el asistente, Chromecast…) vienen **sin marcar**.
+   4. **Launcher**: *Instalar desde GitHub* y *Hacer Lumen TV la pantalla de Inicio*. Elige las apps del dock.
+   5. **Extras**: DNS con bloqueo de anuncios (opcional).
+   7. **Cerrar ADB**: desactiva la depuración en la TV, reiníciala y comprueba que el puerto sale **CERRADO**.
+
+La guía completa, con Google TV, problemas y soluciones, está en **[docs/GUIA.md](docs/GUIA.md)** y dentro del
+programa, en la pestaña *Guía*.
+
+## Seguridad
+
+- **Nunca se desinstala nada**: se desactiva, y la pestaña *Restaurar* lo devuelve todo como estaba.
+- El instalador **se niega** a tocar el núcleo de Android, Play Store y Play Services, el teclado, el mando, el
+  Bluetooth, las entradas HDMI y el sintonizador, y los menús de fábrica. Las reglas vienen de televisores reales que
+  dejaron de arrancar o perdieron las entradas.
+- El launcher de serie solo se desactiva cuando Lumen TV ya es Inicio. Si al pulsar Inicio no aparece Lumen, se
+  reactiva solo.
+- Las actualizaciones se descargan por HTTPS, se comprueba su SHA-256 y Android solo instala una versión firmada con
+  la misma clave que la anterior.
+- Al terminar, **cierra ADB**: el puerto 5555 no va cifrado.
+
+## Actualizaciones
+
+- **En la TV:** automático. Una vez al día Lumen TV lee el `update.json` de la última release. Si hay versión nueva,
+  aparece *Lumen TV x.y.z ya está disponible*: *Actualizar* y confirmar. También desde *Ajustes del launcher >
+  Buscar actualizaciones*.
+- **Desde el PC:** pestaña *Launcher* > *Instalar / actualizar desde GitHub* (necesita la depuración activada).
+
+Ni Lumen TV ni ninguna app puede sustituir las actualizaciones de Android o del fabricante: eso requiere el firmware
+firmado por la marca.
+
+## Para desarrolladores
+
+- `launcher/`: app Android (Java, minSdk 26). Estilos en `app/src/main/assets/styles/*.json`, actualizador en
+  `Updater.java`.
+- `installer/`: Python + Tkinter. `python -m lumentv` abre la ventana; `python -m lumentv --host IP suggest` es la
+  versión de terminal. Tests: `python -m unittest discover -s tests`.
+- `installer/lumentv/data/lists/`: 549 listas probadas en TV reales (de cleanyourtv).
+- Publicar una versión: [docs/PUBLICAR.md](docs/PUBLICAR.md).
+
+## Créditos y licencia
+
+MIT. Lumen TV se basa en [cleanyourtv](https://github.com/Gathin23/cleanyourtv) (MIT, © 2026 Gathin): el launcher, las
+listas probadas y las reglas de seguridad. La tipografía Outfit es OFL 1.1 (`launcher/FONT-LICENSE-OFL.txt`).

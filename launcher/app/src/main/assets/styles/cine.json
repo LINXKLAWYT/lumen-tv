@@ -1,0 +1,12 @@
+{
+  "background_color": "#000000",
+  "cinematic_home": true,
+  "cinematic_art": 60,
+  "cinematic_white_focus": true,
+  "glass_style": "glass",
+  "icon_only_buttons": true,
+  "wifi_label_width": 0,
+  "focus_overshoot": false,
+  "clock_glow": false,
+  "home_idle_clock_minutes": 10
+}

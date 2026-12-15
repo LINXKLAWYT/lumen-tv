@@ -1,0 +1,15 @@
+# Build output
+launcher/.gradle/
+launcher/build/
+launcher/app/build/
+launcher/local.properties
+installer/build/
+installer/dist/
+installer/*.spec
+__pycache__/
+*.pyc
+# Never commit the signing key or ADB keys
+*.jks
+*.keystore
+adbkey
+adbkey.pub

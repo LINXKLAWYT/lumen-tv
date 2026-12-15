@@ -1,0 +1,14 @@
+{
+  "background_color": "#000000",
+  "glass_style": "rim",
+  "app_glow": true,
+  "glow_style": "horizon",
+  "ambient_glow": true,
+  "sky_intensity": 0,
+  "icon_only_buttons": true,
+  "wifi_label_width": 180,
+  "wifi_status_color": true,
+  "wifi_status_warnings": true,
+  "header_white": true,
+  "focus_overshoot": true
+}

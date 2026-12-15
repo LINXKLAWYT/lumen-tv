@@ -1,0 +1,74 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.gathin.tvhome'
+    compileSdk 34
+
+    defaultConfig {
+        // Opt-in identity for firmware with a package-name HOME allowlist.
+        // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
+        // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
+        // Lumen TV: its own identity, so it installs beside the original launcher and updates from GitHub.
+        applicationId providers.gradleProperty('launcherApplicationId').getOrElse('io.github.linxklawyt.lumentv')
+        minSdk 26
+        targetSdk 34
+        // CI passes -PversionCode/-PversionName from the release tag (v1.2.3 -> 10203).
+        versionCode providers.gradleProperty('versionCode').getOrElse('100').toInteger()
+        versionName providers.gradleProperty('versionName').getOrElse('1.0.0')
+        // Where the launcher looks for updates: the latest GitHub release's update.json.
+        buildConfigField 'String', 'UPDATE_URL', '"https://github.com/LINXKLAWYT/lumen-tv/releases/latest/download/update.json"'
+        // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
+        manifestPlaceholders = [bootListing: providers.gradleProperty('bootListing').getOrElse('false')]
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        // The release key lives outside the repo: a local keystore or the CI secrets. Every update must be signed
+        // with the same key, or Android refuses to install it over the previous version.
+        lumen {
+            def ks = System.getenv('LUMEN_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('LUMEN_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('LUMEN_KEY_ALIAS') ?: 'lumentv'
+                keyPassword System.getenv('LUMEN_KEY_PASSWORD') ?: System.getenv('LUMEN_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // R8 strips and optimises the code (AndroidX included): smaller APK, faster start on a slow TV CPU.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Release key when LUMEN_KEYSTORE is set (CI and official builds), else the debug key for local tests.
+            signingConfig System.getenv('LUMEN_KEYSTORE') ? signingConfigs.lumen : signingConfigs.debug
+        }
+    }
+
+    packagingOptions {
+        resources {
+            // Kotlin metadata pulled in by AndroidX's dependencies. This launcher is plain Java and never reads it;
+            // leaving it out saves about 14 KB of every install.
+            excludes += ['kotlin/**', 'META-INF/*.version', 'META-INF/*.kotlin_module', 'DebugProbesKt.bin']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0'
+    // Test only (never in the APK): plain JVM tests for the module card validators, src/test.
+    testImplementation 'junit:junit:4.13.2'
+}
