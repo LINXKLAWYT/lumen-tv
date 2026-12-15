@@ -344,3 +344,39 @@ header.topbar .sp { flex: 1; }
 .d.ok { left: 68px; top: 68px; width: 84px; height: 84px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 17px;
   background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 26px -8px rgba(255,59,92,.9); }
 @media (max-width: 1100px) { .remote-grid { grid-template-columns: 1fr; } }
+
+/* cleaning rows: a clear word instead of an ambiguous switch */
+.pkg { grid-template-columns: 1fr auto !important; cursor: pointer; }
+.pick { flex: none; min-width: 118px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.05);
+  color: var(--dim); font-weight: 600; font-size: 13px; cursor: pointer; transition: all .25s var(--spring); }
+.pkg.sel { background: rgba(255,59,92,.07); border-color: rgba(255,59,92,.28); }
+.pkg.sel .pick { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; box-shadow: 0 6px 18px -8px rgba(255,59,92,.9); transform: scale(1.03); }
+.pkg.sel .nm { color: #fff; }
+.pkg.donerow { cursor: default; opacity: .85; }
+
+/* ---------- TV status ---------- */
+.gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.gauge { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.ring.big { width: 128px; height: 128px; margin-bottom: 8px; transition: background .6s var(--ease); }
+.ring.big span { font-size: 26px; }
+.ring.warn { background: conic-gradient(var(--warn) calc(var(--p) * 1%), rgba(255,255,255,.08) 0); }
+.ring.hot { background: conic-gradient(var(--err) calc(var(--p) * 1%), rgba(255,255,255,.08) 0); }
+.specs { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; margin-top: 12px; font-size: 14px; }
+.specs dt { color: var(--faint); } .specs dd { margin: 0; color: var(--text); word-break: break-word; }
+.procs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.proc { display: grid; grid-template-columns: 1fr 70px; gap: 10px; align-items: center; font-size: 14px; }
+.proc .bar { height: 6px; margin-top: 5px; } .proc .mb { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Mis teles ---------- */
+.mytvs:empty { display: none; }
+.mytvs h4 { margin: 0 0 10px 4px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+.mytvs .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.mytv { display: grid; grid-template-columns: 62px 1fr auto; gap: 14px; align-items: center; padding: 16px; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255,59,92,.1), rgba(255,255,255,.03)); border: 1px solid var(--line-2); animation: rise .5s var(--ease) both; }
+.mytv .tvicon { width: 62px; height: 40px; }
+.mytv .tvicon::after { bottom: -7px; height: 3px; }
+.mytv b { display: block; font-size: 16px; }
+.mytv .x { background: none; border: 0; color: var(--faint); cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 8px; }
+.mytv .x:hover { color: var(--text); background: var(--glass); }
+.mytv .acts { display: flex; gap: 6px; align-items: center; }

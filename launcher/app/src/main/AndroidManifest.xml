@@ -114,6 +114,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Lumen TV: the TV's specs and live memory, storage, core speeds and temperature. -->
+        <activity
+            android:name=".SystemInfoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape" />
         <activity
             android:name=".LauncherSettingsActivity"
             android:exported="false"

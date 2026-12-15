@@ -163,4 +163,24 @@
     <string name="lumen_update_failed">No se pudo actualizar: %1$s</string>
     <string name="lumen_update_downloading">Descargando la actualización…</string>
     <string name="lumen_update_allow">Permite que Lumen TV instale apps y vuelve a elegir Actualizar</string>
+    <string name="lumen_status_title">Estado de la tele</string>
+    <string name="lumen_status_lead">Ficha técnica y uso en directo de esta tele. El uso de CPU por app está en la app Lumen TV del ordenador.</string>
+    <string name="lumen_status_ram">Memoria</string>
+    <string name="lumen_status_storage">Almacenamiento</string>
+    <string name="lumen_status_cpu">Velocidad del procesador</string>
+    <string name="lumen_status_temp">Temperatura</string>
+    <string name="lumen_status_specs">Ficha técnica</string>
+    <string name="lumen_status_tv">Tele</string>
+    <string name="lumen_status_device">Dispositivo</string>
+    <string name="lumen_status_android">Sistema</string>
+    <string name="lumen_status_patch">Parche de seguridad</string>
+    <string name="lumen_status_cpu_model">Procesador</string>
+    <string name="lumen_status_cores">núcleos</string>
+    <string name="lumen_status_screen">Pantalla</string>
+    <string name="lumen_status_ip">Dirección IP</string>
+    <string name="lumen_status_build">Firmware</string>
+    <string name="lumen_status_app">Pantalla de Inicio</string>
+    <string name="lumen_status_na">No disponible en esta tele</string>
+    <string name="lumen_status_uptime">Encendida desde hace %1$d h %2$d min</string>
+    <string name="lumen_status_cpu_max">máximo %1$d MHz</string>
 </resources>

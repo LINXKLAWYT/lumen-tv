@@ -6,7 +6,7 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
-  var state = { tv: null, backup: false, rows: [], filter: "all", cols: 4, slots: [], apps: [], page: "welcome",
+  var state = { tv: null, backup: false, rows: [], done: [], filter: "all", cols: 4, slots: [], apps: [], page: "welcome",
                 loaded: {}, handlers: {} };
 
   /* ------------------------------------------------------------ transport */
@@ -125,6 +125,7 @@
     if (id === "clean" && state.tv && !state.loaded.clean) loadClean();
     if (id === "launcher" && state.tv) loadLauncher();
     if (id === "close" && state.tv) $("#chkhost").value = $("#chkhost").value || state.tv.host;
+    if (id === "status") { loadSpecs(); statsLoop(); }
     if (id === "remote") { screenMsg("<span class='spin big'></span><span>Conectando con la pantalla…</span>"); liveLoop(); }
   }
 
@@ -207,6 +208,8 @@
 
   function setTv(tv) {
     state.tv = tv; state.loaded = {}; state.backup = !!tv.backed_up;
+    if (tv.saved_dock && tv.saved_dock.apps) { state.slots = tv.saved_dock.apps.slice(); state.cols = tv.saved_dock.columns || 4; }
+    setTimeout(renderMyTvs, 50);
     $("#tvchip").classList.add("live");
     $("#tvchiptext").textContent = (tv.brand + " " + tv.model).trim();
     var tags = "<span class='tag'>Android " + esc(tv.android) + "</span>" +
@@ -219,6 +222,46 @@
       "</div></div><button class='btn primary' data-go='backup'>Siguiente: copia →</button></div>" + warn + "</div>";
     refreshNav();
   }
+
+  /* ------------------------------------------------------------ Mis teles */
+  function ago(ts) {
+    var m = Math.round((Date.now() / 1000 - ts) / 60);
+    if (m < 1) return "ahora mismo"; if (m < 60) return "hace " + m + " min";
+    var h = Math.round(m / 60); if (h < 24) return "hace " + h + " h";
+    return "hace " + Math.round(h / 24) + " días";
+  }
+  function renderMyTvs() {
+    api("saved_tvs").then(function (list) {
+      var html = list.length ? "<h4>Mis teles</h4><div class='list'>" + list.map(function (t, i) {
+        var dock = t.dock && t.dock.apps ? " · dock de " + t.dock.apps.length + " apps" : "";
+        var live = state.tv && state.tv.id === t.id;
+        return "<div class='mytv' style='animation-delay:" + (i * 0.06) + "s'><div class='tvicon'></div><div><b>" + esc(t.name || "Tele") +
+          "</b><div class='faint'>" + esc(t.host) + " · " + (live ? "conectada" : ago(t.last_seen)) + esc(dock) + "</div></div><div class='acts'>" +
+          (live ? "<span class='tag ok'>Conectada</span>" : "<button class='btn primary' style='padding:9px 14px' data-reconnect='" + esc(t.id) + "'>Reconectar</button>") +
+          "<button class='x' title='Olvidar esta tele' data-forget='" + esc(t.id) + "'>✕</button></div></div>";
+      }).join("") + "</div>" : "";
+      $("#mytvs-w").innerHTML = html; $("#mytvs-c").innerHTML = html;
+    }).catch(quiet);
+  }
+  document.addEventListener("click", function (e) {
+    var r = e.target.closest("[data-reconnect]");
+    if (r) {
+      e.stopPropagation();
+      modal("<div class='waittv'><div class='tvicon'></div><h3>Reconectando…</h3><p>Si la tele cambió de dirección la busco en la red.\nSi aparece “¿Permitir depuración USB?”, acéptalo.</p></div>");
+      api("reconnect", r.getAttribute("data-reconnect")).then(function (tv) {
+        closeModal(true); setTv(tv); toast("Conectado con " + (tv.name || tv.model), "ok");
+        if (state.page === "welcome" || state.page === "connect") go("connect");
+      }).catch(function (err) { closeModal(false); toast(err.message, "err"); });
+      return;
+    }
+    var f = e.target.closest("[data-forget]");
+    if (f) {
+      e.stopPropagation();
+      confirmBox("¿Olvidar esta tele?", "Se borra de Mis teles en este ordenador. Las copias de seguridad se conservan.", "Olvidar").then(function (y) {
+        if (y) api("forget_tv", f.getAttribute("data-forget")).then(renderMyTvs).catch(quiet);
+      });
+    }
+  }, true);
 
   /* ------------------------------------------------------------ backup */
   $("#backupbtn").addEventListener("click", function () {
@@ -238,7 +281,9 @@
     $("#groups").innerHTML = "<div class='faint'>Leyendo los paquetes de la tele…</div>";
     api("suggestions").then(function (s) {
       state.rows = s.rows;
-      $("#cleanlead").innerHTML = (s.list ? "Basado en la lista probada para <b>" + esc(s.list) + "</b>." :
+      state.done = s.done || [];
+      state.rows.forEach(function (r) { r.checked0 = r.checked; });
+      $("#cleanlead").innerHTML = "<b>Marca lo que quieres quitar de la tele.</b> " + (s.list ? "Basado en la lista probada para <b>" + esc(s.list) + "</b>." :
         "No hay lista exacta para tu modelo: solo vienen marcados el rastreo y la publicidad claros.") +
         " Las apps que instalaste tú no aparecen. Lo que la familia usa viene <b>sin marcar</b>.";
       renderRows();
@@ -246,26 +291,36 @@
     }).catch(function (e) { state.loaded.clean = false; $("#groups").innerHTML = ""; toast(e.message, "err"); });
   }
 
+  function rowHtml(r, i, g) {
+    var what = r.desc || r.why || "";
+    return "<div class='pkg" + (r.checked ? " sel" : "") + "' data-i='" + i + "' data-g='" + g + "'><div>" +
+      "<div class='nm'>" + esc(r.name) + "</div>" +
+      (what ? "<div class='why'>" + esc(what) + "</div>" : "") +
+      "<div class='meta'>" + (r.group ? "<span class='fam'>" + esc(r.group_label) + "</span> · " : "") + esc(r.reason) +
+      " · <span class='mono'>" + esc(r.pkg) + "</span></div></div>" +
+      "<button class='pick'>" + (r.checked ? "✕ Se quitará" : "Se queda") + "</button></div>";
+  }
   function renderRows() {
     var groups = [
-      { k: "rec", t: "Rastreo, publicidad y sobrantes", f: function (r) { return !r.group && r.checked; } },
-      { k: "fam", t: "Apps y funciones de la familia — márcalas solo si NO las usáis", f: function (r) { return !!r.group; } },
-      { k: "opt", t: "Opcional", f: function (r) { return !r.group && !r.checked; } }
+      { k: "rec", t: "Recomendado quitar: rastreo, publicidad y sobrantes", f: function (r) { return !r.group && r.checked0; } },
+      { k: "fam", t: "Apps y funciones de la familia: quítalas solo si NO las usáis", f: function (r) { return !!r.group; } },
+      { k: "opt", t: "Opcional", f: function (r) { return !r.group && !r.checked0; } }
     ];
     var html = "";
+    if (state.done.length) {
+      html += "<div class='group' data-g='done'><h4>Ya desactivado en la tele <span class='tag ok'>" + state.done.length + "</span></h4><div class='card' style='padding:6px'>";
+      state.done.forEach(function (d) {
+        html += "<div class='pkg donerow'><div><div class='nm'>" + esc(d.name) + "</div>" + (d.desc ? "<div class='why'>" + esc(d.desc) + "</div>" : "") +
+          "<div class='meta'><span class='mono'>" + esc(d.pkg) + "</span></div></div><div class='row' style='gap:8px'><span class='tag ok'>Desactivado ✓</span>" +
+          "<button class='btn ghost' style='padding:7px 12px' data-reenable='" + esc(d.pkg) + "'>Reactivar</button></div></div>";
+      });
+      html += "</div></div>";
+    }
     groups.forEach(function (g) {
       var rows = state.rows.filter(g.f);
       if (!rows.length) return;
       html += "<div class='group' data-g='" + g.k + "'><h4>" + esc(g.t) + " <span class='tag'>" + rows.length + "</span></h4><div class='card' style='padding:6px'>";
-      rows.forEach(function (r) {
-        var i = state.rows.indexOf(r);
-        var what = r.desc || r.why || "";
-        html += "<div class='pkg' data-i='" + i + "' data-g='" + g.k + "'><div class='sw" + (r.checked ? " on" : "") + "'></div><div>" +
-          "<div class='nm'>" + esc(r.name) + "</div>" +
-          (what ? "<div class='why'>" + esc(what) + "</div>" : "") +
-          "<div class='meta'>" + (r.group ? "<span class='fam'>" + esc(r.group_label) + "</span> · " : "") + esc(r.reason) +
-          " · <span class='mono'>" + esc(r.pkg) + "</span></div></div></div>";
-      });
+      rows.forEach(function (r) { html += rowHtml(r, state.rows.indexOf(r), g.k); });
       html += "</div></div>";
     });
     $("#groups").innerHTML = html || "<div class='card'><h3>Nada que proponer</h3><p>Esta tele ya está limpia o no tiene paquetes conocidos que sobren.</p></div>";
@@ -273,10 +328,18 @@
   }
 
   $("#groups").addEventListener("click", function (e) {
-    var row = e.target.closest(".pkg"); if (!row) return;
+    var re = e.target.closest("[data-reenable]");
+    if (re) {
+      busy(re, "…", function () {
+        return api("enable", re.getAttribute("data-reenable")).then(function () { toast("Reactivado.", "ok"); state.loaded.clean = false; loadClean(); });
+      }).catch(quiet);
+      return;
+    }
+    var row = e.target.closest(".pkg[data-i]"); if (!row) return;
     var r = state.rows[+row.getAttribute("data-i")];
     r.checked = !r.checked;
-    $(".sw", row).classList.toggle("on", r.checked);
+    row.classList.toggle("sel", r.checked);
+    $(".pick", row).textContent = r.checked ? "✕ Se quitará" : "Se queda";
     countChecked();
   });
   $("#search").addEventListener("input", applyFilter);
@@ -288,13 +351,13 @@
   });
   function applyFilter() {
     var q = $("#search").value.trim().toLowerCase();
-    $$(".pkg").forEach(function (el) {
+    $$(".pkg[data-i]").forEach(function (el) {
       var r = state.rows[+el.getAttribute("data-i")], g = el.getAttribute("data-g");
       var ok = (!q || (r.name + " " + r.pkg + " " + (r.desc || "") + " " + r.why).toLowerCase().indexOf(q) >= 0) &&
         (state.filter === "all" || (state.filter === "rec" && g === "rec") || (state.filter === "fam" && g === "fam") || (state.filter === "on" && r.checked));
       el.classList.toggle("hide", !ok);
     });
-    $$(".group").forEach(function (g) { g.style.display = $$(".pkg:not(.hide)", g).length ? "" : "none"; });
+    $$(".group").forEach(function (g) { g.style.display = (g.getAttribute("data-g") === "done" ? (state.filter === "all" && !q) : $$(".pkg:not(.hide)", g).length) ? "" : "none"; });
     countChecked();
   }
   function countChecked() { $("#ncheck").textContent = state.rows.filter(function (r) { return r.checked; }).length; }
@@ -533,7 +596,59 @@
     api("text", v).then(function () { $("#typetext").value = ""; toast("Texto enviado a la tele.", "ok"); captureSoon(); }).catch(function (e) { toast(e.message, "err"); });
   }
   $("#typebtn").addEventListener("click", sendText);
+  $$("[data-ontv]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      api("open_on_tv", b.getAttribute("data-ontv")).then(function () { toast("Abierto en la tele.", "ok"); captureSoon(); }).catch(function (e) { toast(e.message, "err"); });
+    });
+  });
   $("#typetext").addEventListener("keydown", function (e) { if (e.key === "Enter") sendText(); });
+
+  /* ------------------------------------------------------------ TV status */
+  var stats = { timer: null, busy: false };
+  function gb(kb) { return kb >= 1048576 ? (kb / 1048576).toFixed(1) + " GB" : Math.round(kb / 1024) + " MB"; }
+  function ring(id, pct, label, warnAt, hotAt) {
+    var r = $(id); if (!r) return;
+    r.style.setProperty("--p", Math.max(0, Math.min(100, pct || 0)));
+    r.classList.toggle("warn", pct >= warnAt && pct < hotAt); r.classList.toggle("hot", pct >= hotAt);
+    $("span", r).textContent = label;
+  }
+  function loadSpecs() {
+    api("system_info").then(function (i) {
+      var rows = [["Tele", (i.brand + " " + i.model).trim()], ["Dispositivo", i.device], ["Sistema", i.tv_type + " · Android " + i.android + " (SDK " + i.sdk + ")"],
+        ["Parche de seguridad", i.patch || "—"], ["Procesador", (i.hardware || i.platform || "—") + (i.cores ? " · " + i.cores + " núcleos" : "")],
+        ["Memoria RAM", i.ram_kb ? gb(i.ram_kb) : "—"], ["Almacenamiento", i.storage_kb ? gb(i.storage_kb) : "—"],
+        ["Resolución", (i.resolution || "—") + (i.density ? " · " + i.density + " dpi" : "")], ["IP", i.ip || "—"], ["Firmware", i.build || "—"]];
+      $("#specs").innerHTML = rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("");
+      $("#specs").outerHTML = "<dl class='specs' id='specs'>" + $("#specs").innerHTML + "</dl>";
+    }).catch(function (e) { toast(e.message, "err"); });
+  }
+  function liveStats() {
+    if (stats.busy || state.page !== "status") return;
+    stats.busy = true;
+    api("system_live").then(function (d) {
+      if (d.cpu != null) { ring("#g-cpu", d.cpu, Math.round(d.cpu) + " %", 60, 85); $("#g-cpu-sub").textContent = "uso ahora"; }
+      else $("#g-cpu-sub").textContent = "midiendo…";
+      var used = d.mem_total - d.mem_avail, mp = d.mem_total ? used * 100 / d.mem_total : 0;
+      ring("#g-ram", mp, Math.round(mp) + " %", 75, 90); $("#g-ram-sub").textContent = gb(used) + " de " + gb(d.mem_total);
+      var dp = d.disk_total ? d.disk_used * 100 / d.disk_total : 0;
+      ring("#g-disk", dp, Math.round(dp) + " %", 80, 92); $("#g-disk-sub").textContent = gb(d.disk_used) + " de " + gb(d.disk_total);
+      if (d.temp != null) { $("#g-temp-card").style.display = ""; ring("#g-temp", d.temp, Math.round(d.temp) + " °C", 65, 80); $("#g-temp-sub").textContent = "la más alta"; }
+      else { $("#g-temp-card").style.display = "none"; }
+      var max = d.top.length ? d.top[0].mb : 1;
+      $("#procs").innerHTML = d.top.map(function (p) {
+        return "<div class='proc'><div><div title='" + esc(p.proc) + "'>" + esc(p.name) + "</div><div class='bar'><i style='width:" + Math.round(p.mb * 100 / max) + "%'></i></div></div><div class='mb'>" + p.mb + " MB</div></div>";
+      }).join("");
+      var h = Math.floor(d.uptime / 3600), m = Math.floor(d.uptime % 3600 / 60);
+      $("#uptime").textContent = "Encendida desde hace " + (h ? h + " h " : "") + m + " min";
+    }).catch(function (e) { if (e.message !== "busy") toast(e.message, "err"); })
+      .finally(function () { stats.busy = false; });
+  }
+  function statsLoop() {
+    clearTimeout(stats.timer);
+    if (state.page !== "status") return;
+    liveStats();
+    stats.timer = setTimeout(statsLoop, 3000);
+  }
 
   /* ------------------------------------------------------------ log drawer and start */
   $("#logbtn").addEventListener("click", function () { $("#log").classList.toggle("on"); this.classList.toggle("on"); });
@@ -549,6 +664,7 @@
 
   refreshNav();
   renderDock();
+  ready.then(function () { renderMyTvs(); });
   ready.then(function (mode) {
     if (mode === "http") pollEvents();
     api("info").then(function (i) { $("#appver").textContent = "Versión " + i.version; }).catch(quiet);

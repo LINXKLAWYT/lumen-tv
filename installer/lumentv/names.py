@@ -6,6 +6,16 @@ else gets a readable name built from its vendor and the words in the package nam
 import re
 
 KNOWN = {
+    # ---- System and core apps (shown in the TV status view)
+    "com.google.android.gms": ("Servicios de Google Play", "Base de las apps de Google: cuentas, notificaciones, Chromecast."),
+    "com.google.android.gsf": ("Servicios de Google", "Marco de servicios de Google."),
+    "com.android.vending": ("Google Play Store", "La tienda de apps."),
+    "io.github.linxklawyt.lumentv": ("Lumen TV", "Tu pantalla de Inicio."),
+    "com.gathin.tvhome": ("Launcher de cleanyourtv", "La pantalla de Inicio original de cleanyourtv."),
+    "com.android.tv.settings": ("Ajustes de la tele", "La app de Ajustes."),
+    "com.android.systemui": ("Interfaz del sistema", "Barras, avisos y volumen."),
+    "com.sony.dtv.dialservice": ("Servicio DIAL", "Permite que apps del móvil abran contenido en la tele."),
+    "com.sony.dtv.tvx": ("TV y entradas de Sony", "Canales, HDMI y la guía de programas."),
     # ---- Google
     "com.google.android.feedback": ("Envío de comentarios de Google", "Manda informes y opiniones a Google cuando algo falla."),
     "com.google.android.play.games": ("Google Play Juegos", "La app de juegos de Google Play."),

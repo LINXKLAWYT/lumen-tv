@@ -1075,7 +1075,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return true;
     }
 
+    /** Lumen TV: the desktop app opens the TV status screen with this action (am start -a ... -n Home). */
+    static final String ACTION_STATUS = "io.github.linxklawyt.lumentv.action.STATUS";
+
     private boolean openLauncherSettingsIfAsked(Intent intent) {
+        if (intent != null && ACTION_STATUS.equals(intent.getAction())) {
+            setIntent(new Intent(Intent.ACTION_MAIN));
+            startActivity(new Intent(this, SystemInfoActivity.class));
+            return true;
+        }
         if (intent == null || !ACTION_LAUNCHER_SETTINGS.equals(intent.getAction())) return false;
         setIntent(new Intent(Intent.ACTION_MAIN));
         startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
@@ -3828,6 +3836,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (vendor != null) open(vendor);
             });
         }
+        // Lumen TV: the TV status screen.
+        addSettingsMenuRow(rows, popup, R.string.lumen_status_title, () -> open(new Intent(this, SystemInfoActivity.class)));
         if (moduleCards) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
         if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);

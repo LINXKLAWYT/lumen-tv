@@ -25,6 +25,7 @@
       <button data-go="close"><span class="num">7</span>Cerrar ADB</button>
       <div class="navsep"></div>
       <button data-go="remote" data-need="tv"><span class="num">🎮</span>Mando y vista</button>
+      <button data-go="status" data-need="tv"><span class="num">📊</span>Estado de la tele</button>
     </nav>
     <div class="spacer"></div>
     <div class="foot">
@@ -62,6 +63,7 @@
             <div class="dots" id="shotdots"><i class="on"></i><i></i><i></i></div>
           </div>
         </div>
+        <div class="mytvs mt2" id="mytvs-w"></div>
         <div class="grid g3 mt2">
           <div class="card rise"><div class="ico">🛡️</div><h3>Seguro</h3><p>Nunca toca el núcleo de Android, Play Store, el mando ni las entradas HDMI. Nada se desinstala.</p></div>
           <div class="card rise"><div class="ico">🎨</div><h3>Tres estilos</h3><p>Cristal, Neón y Cine. Cámbialo cuando quieras con el mando.</p></div>
@@ -72,6 +74,7 @@
       <!-- ============ CONNECT ============ -->
       <section class="page" id="p-connect" data-title="Conectar con la TV">
         <p class="lead">La TV y este ordenador deben estar en la misma red. Primero activa la depuración en la TV.</p>
+        <div class="mytvs" id="mytvs-c"></div>
         <div class="grid g2">
           <div class="card rise">
             <h3>En la TV</h3>
@@ -117,7 +120,7 @@
         <div class="toolbar">
           <input class="field" id="search" placeholder="Buscar un paquete…">
           <div class="seg" id="filter">
-            <button data-f="all" class="on">Todos</button><button data-f="rec">Recomendados</button><button data-f="fam">Familia</button><button data-f="on">Marcados</button>
+            <button data-f="all" class="on">Todos</button><button data-f="rec">Recomendados</button><button data-f="fam">Familia</button><button data-f="on">Se quitarán</button>
           </div>
         </div>
         <div id="groups"></div>
@@ -214,6 +217,22 @@
         </div>
       </section>
 
+      <!-- ============ STATUS ============ -->
+      <section class="page" id="p-status" data-title="Estado de la tele">
+        <p class="lead">Ficha técnica de la tele y su uso en directo. Se actualiza cada 3 segundos mientras estás aquí.</p>
+        <div class="gauges">
+          <div class="card gauge rise"><div class="ring big" id="g-cpu"><span>—</span></div><b>Procesador</b><span class="faint" id="g-cpu-sub">uso</span></div>
+          <div class="card gauge rise"><div class="ring big" id="g-ram"><span>—</span></div><b>Memoria</b><span class="faint" id="g-ram-sub">—</span></div>
+          <div class="card gauge rise"><div class="ring big" id="g-disk"><span>—</span></div><b>Almacenamiento</b><span class="faint" id="g-disk-sub">—</span></div>
+          <div class="card gauge rise" id="g-temp-card"><div class="ring big" id="g-temp"><span>—</span></div><b>Temperatura</b><span class="faint" id="g-temp-sub">—</span></div>
+        </div>
+        <div class="grid g2 mt">
+          <div class="card rise"><h3>Ficha técnica</h3><div class="specs" id="specs"><div class="faint">Leyendo…</div></div></div>
+          <div class="card rise"><h3>Lo que más memoria usa ahora</h3><div id="procs" class="procs"><div class="faint">Leyendo…</div></div>
+            <div class="faint mt" id="uptime"></div></div>
+        </div>
+      </section>
+
       <!-- ============ REMOTE ============ -->
       <section class="page" id="p-remote" data-title="Mando y vista">
         <p class="lead">Lo que se ve ahora en la tele, y un mando para controlarla desde aquí. También funcionan las flechas
@@ -245,6 +264,7 @@
             <div class="rrow center"><button class="rbtn" data-k="rew" title="Retroceder">⏪</button><button class="rbtn" data-k="play" title="Reproducir / pausa">⏯</button><button class="rbtn" data-k="ff" title="Avanzar">⏩</button></div>
             <div class="rrow center"><button class="rbtn" data-k="voldown" title="Bajar volumen">🔉</button><button class="rbtn" data-k="mute" title="Silencio">🔇</button><button class="rbtn" data-k="volup" title="Subir volumen">🔊</button></div>
             <div class="row mt"><input class="field" id="typetext" placeholder="Escribir en la tele…" style="flex:1"><button class="btn" id="typebtn">Enviar</button></div>
+            <div class="row mt"><button class="btn ghost" data-ontv="settings" style="flex:1">⚙ Ajustes de Lumen</button><button class="btn ghost" data-ontv="status" style="flex:1">📊 Estado de la tele</button></div>
             <div class="faint mt">Útil para buscar en YouTube o Netflix sin el teclado de la pantalla.</div>
           </div>
         </div>
@@ -254,10 +274,10 @@
 </div>
 
 <div class="dock" id="cleandock">
-  <span class="count"><b id="ncheck">0</b> marcados para desactivar</span>
+  <span class="count"><b id="ncheck">0</b> marcados para quitar</span>
   <div class="sp"></div>
   <span class="faint">En lotes de 5, comprobando la tele tras cada uno</span>
-  <button class="btn primary" id="cleanbtn">Desactivar los marcados</button>
+  <button class="btn primary" id="cleanbtn">Quitar los marcados</button>
 </div>
 
 <div class="log" id="log"><header><b style="color:var(--text)">Registro</b><span class="sp" style="flex:1"></span><button class="iconbtn" id="logclose">✕</button></header><pre id="logtext"></pre></div>
