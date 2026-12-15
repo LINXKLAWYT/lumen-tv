@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Descargar · Lumen TV</title>
+  <meta name="description" content="Descarga Lumen TV Installer para Windows, macOS o Linux.">
+  <meta property="og:title" content="Lumen TV">
+  <meta property="og:description" content="Limpia tu Android TV y ponle un Inicio estilo Apple TV que se actualiza solo.">
+  <meta property="og:image" content="assets/img/cristal.png">
+  <meta name="theme-color" content="#07070b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.35'%3E%3Cstop offset='.18' stop-color='%23fff'/%3E%3Cstop offset='.5' stop-color='%23ff3b5c'/%3E%3Cstop offset='1' stop-color='%237a0f24'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span> Lumen TV</a>
+    <nav class="links">
+      <a href="index.html">Inicio</a>
+      <a href="estilos.html">Estilos</a>
+      <a href="descargar.html">Descargar</a>
+      <a href="guia.html">Guía</a>
+      <a href="faq.html">Preguntas</a>
+      <a class="hide-sm" href="https://github.com/LINXKLAWYT/lumen-tv">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="descargar" class="first">
+    <div class="wrap">
+      <h1>Descargar</h1>
+      <p class="sub">El instalador no necesita Python ni Java: ábrelo y sigue las pestañas. Descarga él mismo la última
+        versión de Lumen TV para tu tele. <span data-version></span></p>
+      <div class="downloads">
+        <a class="dl" data-os="windows" data-asset="LumenTV-Installer-Windows.exe" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
+          <span class="os">Windows</span><span class="file">LumenTV-Installer-Windows.exe</span>
+          <span class="file">Si Windows avisa: “Más información” › “Ejecutar de todas formas”.</span></a>
+        <a class="dl" data-os="macos" data-asset="LumenTV-Installer-macOS.zip" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
+          <span class="os">macOS</span><span class="file">LumenTV-Installer-macOS.zip</span>
+          <span class="file">Descomprime. La primera vez: clic derecho › Abrir.</span></a>
+        <a class="dl" data-os="linux" data-asset="LumenTV-Installer-Linux.tar.gz" href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">
+          <span class="os">Linux</span><span class="file">LumenTV-Installer-Linux.tar.gz</span>
+          <span class="file"><code>tar xzf</code> y <code>./LumenTV-Installer</code></span></a>
+      </div>
+      <p class="meta" style="margin-top:22px">¿Prefieres el APK suelto? Está en
+        <a href="https://github.com/LINXKLAWYT/lumen-tv/releases/latest">Releases</a> como <code>lumen-tv.apk</code>.</p>
+    </div>
+  </section>
+  <section id="seguridad">
+    <div class="wrap">
+      <h2>Seguro por diseño</h2>
+      <div class="grid2">
+        <div class="card"><h3>Nunca rompe la tele</h3>
+          <p>Se niega a tocar el núcleo de Android, Play Store, el teclado, el mando, el Bluetooth, las entradas HDMI y los
+            menús de fábrica. Son reglas aprendidas de televisores reales que dejaron de arrancar.</p></div>
+        <div class="card"><h3>Nunca te deja sin Inicio</h3>
+          <p>El launcher de serie solo se desactiva cuando Lumen ya funciona. Si al pulsar Inicio no aparece Lumen, se
+            reactiva solo al instante.</p></div>
+        <div class="card"><h3>549 listas de televisores reales</h3>
+          <p>Si tu modelo tiene una lista probada (la comunidad de cleanyourtv las probó en 549 televisores), se usa la de
+            tu mismo firmware. Si no la hay, solo se marca de entrada lo que es claramente rastreo o publicidad.</p></div>
+        <div class="card"><h3>Actualizaciones verificadas</h3>
+          <p>HTTPS, comprobación SHA-256 y firma: Android solo instala una versión firmada con la misma clave. Lumen TV no
+            lleva publicidad ni analíticas: su única conexión es consultar GitHub una vez al día por si hay versión nueva.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 LINXKLAWYT · Lumen TV es software libre (MIT).</span>
+    <span>Basado en <a href="https://github.com/Gathin23/cleanyourtv">cleanyourtv</a> (MIT, © Gathin) · Tipografía Outfit (OFL).</span>
+    <span><a href="https://github.com/LINXKLAWYT/lumen-tv">Código en GitHub</a> · <a href="https://github.com/LINXKLAWYT/lumen-tv/issues">Reportar un problema</a></span>
+  </div>
+</footer>
+</body>
+</html>

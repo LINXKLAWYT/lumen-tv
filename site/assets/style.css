@@ -31,7 +31,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; }
-img { max-width: 100%; display: block; }
+img { max-width: 100%; height: auto; display: block; }
+/* The hidden attribute must win over display rules such as .style-view { display: grid }. */
+[hidden] { display: none !important; }
 code, kbd {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 0.88em;
@@ -99,7 +101,7 @@ h1 b { font-weight: 600; background: linear-gradient(135deg, #fff, #ffb3c1); -we
   border: 1px solid #262630;
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
 }
-.tv img { border-radius: 10px; }
+.tv img { border-radius: 10px; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .tv-stand { width: 34%; height: 12px; margin: 0 auto; background: linear-gradient(#1a1a22, #0b0b10); border-radius: 0 0 10px 10px; }
 
 /* Sections */
@@ -193,3 +195,7 @@ footer a { color: var(--dim); }
   nav.links a.hide-sm { display: none; }
   section { padding: 64px 0; }
 }
+
+/* First section of a sub-page: no top rule, a page title instead of a section title. */
+section.first { border-top: 0; padding-top: 64px; }
+section.first h1 { font-size: clamp(36px, 4.6vw, 56px); margin-top: 0; }

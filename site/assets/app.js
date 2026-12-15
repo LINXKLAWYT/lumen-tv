@@ -54,7 +54,7 @@
         document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = "última versión"; });
       });
     primary.forEach(function (btn) {
-      btn.href = "#descargar";
+      btn.href = "descargar.html";
       if (label) btn.querySelector("span").textContent = "Descargar para " + label;
     });
   }
