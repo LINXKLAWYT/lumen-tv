@@ -407,10 +407,29 @@
         "<span class='tag'>Inicio actual: " + esc(s.home || "?") + "</span>";
       $("#homebtn").disabled = !s.installed;
     }).catch(function (e) { toast(e.message, "err"); });
+    loadMedia();
     if (!state.loaded.dock) {
       api("dock_candidates").then(function (d) { state.apps = d.apps; state.loaded.dock = true; renderDock(); }).catch(quiet);
     }
   }
+
+  function loadMedia() {
+    api("media_status").then(function (m) {
+      $("#media-ver").textContent = "En la tele: " + (m.installed || "no instalado") + (m.latest ? " · Última: " + m.latest : "");
+      $("#mediabtn").textContent = !m.installed ? "Instalar" : m.latest && m.latest !== m.installed ? "Actualizar a " + m.latest : "Reinstalar";
+    }).catch(quiet);
+  }
+  $("#mediabtn").addEventListener("click", function () {
+    var bar = $("#mediabar");
+    bar.style.display = "block"; $("i", bar).style.width = "4%";
+    state.handlers.media = function (ev) { $("i", bar).style.width = Math.round(ev.value * 95 / Math.max(1, ev.total)) + "%"; };
+    busy(this, "Instalando…", function () {
+      return api("install_media").then(function (r) {
+        toast("Lumen Media " + r.installed + " instalado. Ya sale entre las apps de la tele.", "ok");
+        state.loaded.dock = false;      // it can go in the dock now
+      });
+    }).catch(quiet).finally(function () { bar.style.display = "none"; loadLauncher(); });
+  });
 
   function install(path) {
     var btn = $("#installbtn"), bar = $("#instbar");
@@ -626,7 +645,7 @@
     if (stats.busy || state.page !== "status") return;
     stats.busy = true;
     api("system_live").then(function (d) {
-      if (d.cpu != null) { ring("#g-cpu", d.cpu, Math.round(d.cpu) + " %", 60, 85); $("#g-cpu-sub").textContent = "uso ahora"; }
+      if (d.cpu != null) { ring("#g-cpu", d.cpu, Math.round(d.cpu) + " %", 60, 85); $("#g-cpu-sub").textContent = "uso ahora" + (d.mhz ? " · a " + d.mhz + " MHz" : ""); }
       else $("#g-cpu-sub").textContent = "midiendo…";
       var used = d.mem_total - d.mem_avail, mp = d.mem_total ? used * 100 / d.mem_total : 0;
       ring("#g-ram", mp, Math.round(mp) + " %", 75, 90); $("#g-ram-sub").textContent = gb(used) + " de " + gb(d.mem_total);

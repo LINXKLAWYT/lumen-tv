@@ -14,7 +14,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       - working-directory: launcher
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+        run: chmod +x gradlew && ./gradlew --no-daemon :media:testReleaseUnitTest assembleRelease
   installer:
     runs-on: ubuntu-latest
     steps:

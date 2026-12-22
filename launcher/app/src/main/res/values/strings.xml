@@ -173,10 +173,10 @@
     <string name="lumen_update_downloading">Downloading the update…</string>
     <string name="lumen_update_allow">Allow Lumen TV to install apps, then choose Update again</string>
     <string name="lumen_status_title">TV status</string>
-    <string name="lumen_status_lead">Specs and live use of this TV. CPU use per app is shown in the Lumen TV desktop app.</string>
+    <string name="lumen_status_lead">Specs and live use of this TV. Android only lets the Lumen TV desktop app read the processor\'s load.</string>
     <string name="lumen_status_ram">Memory</string>
     <string name="lumen_status_storage">Storage</string>
-    <string name="lumen_status_cpu">Processor speed</string>
+    <string name="lumen_status_cpu">Processor</string>
     <string name="lumen_status_temp">Temperature</string>
     <string name="lumen_status_specs">Specifications</string>
     <string name="lumen_status_tv">TV</string>
@@ -191,5 +191,5 @@
     <string name="lumen_status_app">Home screen</string>
     <string name="lumen_status_na">Not available on this TV</string>
     <string name="lumen_status_uptime">On for %1$d h %2$d min</string>
-    <string name="lumen_status_cpu_max">maximum %1$d MHz</string>
+    <string name="lumen_status_cpu_max">speed, not load · maximum %1$d MHz</string>
 </resources>

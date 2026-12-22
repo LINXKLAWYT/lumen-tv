@@ -11,6 +11,7 @@ KNOWN = {
     "com.google.android.gsf": ("Servicios de Google", "Marco de servicios de Google."),
     "com.android.vending": ("Google Play Store", "La tienda de apps."),
     "io.github.linxklawyt.lumentv": ("Lumen TV", "Tu pantalla de Inicio."),
+    "io.github.linxklawyt.lumentv.media": ("Lumen Media", "Tu reproductor de vídeos, fotos y música."),
     "com.gathin.tvhome": ("Launcher de cleanyourtv", "La pantalla de Inicio original de cleanyourtv."),
     "com.android.tv.settings": ("Ajustes de la tele", "La app de Ajustes."),
     "com.android.systemui": ("Interfaz del sistema", "Barras, avisos y volumen."),

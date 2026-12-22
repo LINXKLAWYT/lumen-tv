@@ -116,7 +116,7 @@ public final class SystemInfoActivity extends Activity {
         ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
         am.getMemoryInfo(mi);
-        long used = mi.totalMem - mi.availMem;
+        long used = mi.totalMem - available(mi);
         ram.set(100f * used / Math.max(1, mi.totalMem), size(used) + " / " + size(mi.totalMem), 75, 90);
         StatFs fs = new StatFs(Environment.getDataDirectory().getPath());
         long total = fs.getTotalBytes(), free = fs.getAvailableBytes();
@@ -139,6 +139,21 @@ public final class SystemInfoActivity extends Activity {
         else temp.unavailable(getString(R.string.lumen_status_na));
         long s = SystemClock.elapsedRealtime() / 1000;
         uptime.setText(getString(R.string.lumen_status_uptime, s / 3600, (s % 3600) / 60));
+    }
+
+    /**
+     * What new apps can really get: the kernel's own MemAvailable, the figure the desktop app shows too.
+     * ActivityManager's availMem counts the whole file cache as free, part of which cannot be given back, so on a
+     * 2 GB Sony it read 61 % in use when the kernel said 79 %.
+     */
+    private static long available(ActivityManager.MemoryInfo mi) {
+        try (BufferedReader r = new BufferedReader(new FileReader("/proc/meminfo"))) {
+            for (String line; (line = r.readLine()) != null; )
+                if (line.startsWith("MemAvailable:")) return Long.parseLong(line.replaceAll("\\D", "")) * 1024;
+        } catch (Exception ignored) {
+            // kept from apps on this firmware: Android's estimate below
+        }
+        return mi.availMem;
     }
 
     private float maxTemp() {
@@ -231,7 +246,8 @@ public final class SystemInfoActivity extends Activity {
         Meter(String label) {
             root.setFocusable(false);
             root.addView(text(label, 15, DIM, false));
-            value = text("—", 34, Color.WHITE, false);
+            value = text("—", 30, Color.WHITE, false);
+            value.setSingleLine(true);
             root.addView(value);
             GradientDrawable tb = new GradientDrawable();
             tb.setColor(0x14FFFFFF);

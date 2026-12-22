@@ -55,29 +55,32 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease -PversionCode=${{ steps.v.outputs.code }} -PversionName=${{ steps.v.outputs.name }}
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/lumen-tv.apk"
+          cp media/build/outputs/apk/release/media-release.apk "$GITHUB_WORKSPACE/lumen-media.apk"
           rm -f "$RUNNER_TEMP/lumentv.jks"
-      - name: update.json
+      - name: update.json and media-update.json
         run: |
-          SHA=$(sha256sum lumen-tv.apk | cut -d' ' -f1)
           NOTES=$(git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN/,$d')
-          python3 - "$SHA" "$NOTES" <<'EOF'
-          import json, os, sys
+          python3 - "$NOTES" <<'EOF'
+          import hashlib, json, os, sys
           tag = os.environ["TAG"]
-          json.dump({
-              "versionCode": int("${{ steps.v.outputs.code }}"),
-              "versionName": "${{ steps.v.outputs.name }}",
-              "apk": f"https://github.com/${{ github.repository }}/releases/download/{tag}/lumen-tv.apk",
-              "sha256": sys.argv[1],
-              "notes": sys.argv[2].strip(),
-          }, open("update.json", "w"), ensure_ascii=False, indent=2)
+          for apk, out in (("lumen-tv.apk", "update.json"), ("lumen-media.apk", "media-update.json")):
+              json.dump({
+                  "versionCode": int("${{ steps.v.outputs.code }}"),
+                  "versionName": "${{ steps.v.outputs.name }}",
+                  "apk": f"https://github.com/${{ github.repository }}/releases/download/{tag}/{apk}",
+                  "sha256": hashlib.sha256(open(apk, "rb").read()).hexdigest(),
+                  "notes": sys.argv[1].strip(),
+              }, open(out, "w"), ensure_ascii=False, indent=2)
           EOF
-          cat update.json
+          cat update.json media-update.json
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: |
             lumen-tv.apk
+            lumen-media.apk
             update.json
+            media-update.json
 
   windows:
     runs-on: windows-latest

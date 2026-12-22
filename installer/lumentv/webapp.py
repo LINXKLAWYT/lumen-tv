@@ -44,7 +44,7 @@ APP_NAMES = {
     "com.android.vending": "Google Play", "com.google.android.videos": "Google TV", "com.skyshowtime.skyshowtime.google": "SkyShowtime",
     "com.movistarplus.androidtv": "Movistar Plus+", "com.rtve.androidtv": "RTVE Play", "com.filmin.filmin": "Filmin",
     "com.ionitech.airscreen": "AirScreen", "org.videolan.vlc": "VLC", "org.xbmc.kodi": "Kodi",
-    "com.google.android.apps.mediashell": "Chromecast", "com.sony.dtv.smartmediaapp": "Media Player",
+    "io.github.linxklawyt.lumentv.media": "Lumen Media", "com.google.android.apps.mediashell": "Chromecast", "com.sony.dtv.smartmediaapp": "Media Player",
 }
 
 
@@ -333,6 +333,26 @@ class Api:
             return {"installed": core.installed_version(self._tv)}
         return self._run(work)
 
+    def media_status(self):
+        def work():
+            self._need_tv()
+            latest = None
+            try:
+                latest = core.fetch_release(core.MEDIA_UPDATE_URL).get("versionName")
+            except Exception as e:   # noqa: BLE001 — offline is fine here
+                self._log(f"No se pudo consultar GitHub: {e}")
+            return {"installed": core.installed_version(self._tv, core.MEDIA_PKG), "latest": latest}
+        return self._run(work)
+
+    def install_media(self):
+        def work():
+            self._need_tv()
+            apk, _ = core.download_latest(self._log, core.MEDIA_UPDATE_URL, "Lumen Media")
+            core.install_media(self._tv, self._probe, apk, self._log, lambda i, n: self._progress("media", i, n))
+            self._probe = core.probe(self._tv)
+            return {"installed": core.installed_version(self._tv, core.MEDIA_PKG)}
+        return self._run(work)
+
     def pick_apk(self):
         try:
             import webview
@@ -429,7 +449,8 @@ class Api:
                 return {"ok": False, "error": "Primero conecta con la TV."}
             raw = self._tv.sh("head -1 /proc/stat; echo ===; head -3 /proc/meminfo; echo ===; df /data | tail -1; echo ===; "
                               "cat /proc/uptime; echo ===; cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null; echo ===; "
-                              "ps -A -o RSS,NAME 2>/dev/null", timeout=20)
+                              "ps -A -o RSS,NAME 2>/dev/null; echo ===; cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq 2>/dev/null",
+                              timeout=20)
             parts = [x.strip() for x in raw.split("===")]
             cpu = None
             nums = [int(x) for x in parts[0].split()[1:] if x.isdigit()]
@@ -465,10 +486,13 @@ class Api:
                 friendly = daemons.get(base) or (names.KNOWN[base][0] if base in names.KNOWN else None) or \
                     APP_NAMES.get(base) or (names.friendly(base)[0] if "." in base else name)
                 top.append({"name": friendly, "proc": name, "mb": round(rss / 1024.0, 1)})
-            used = int(df[2]) if len(df) > 2 and df[2].isdigit() else 0
+            # In use = everything that is not available, as Lumen TV shows it on the TV: df's own "Used" leaves out
+            # the blocks Android keeps in reserve, which nobody can fill.
             size = int(df[1]) if len(df) > 1 and df[1].isdigit() else 0
+            used = size - int(df[3]) if len(df) > 3 and df[3].isdigit() else 0
+            freqs = [int(x) for x in (parts[6].split() if len(parts) > 6 else []) if x.isdigit()]
             return {"ok": True, "data": {
-                "cpu": cpu, "mem_total": mem.get("MemTotal", 0), "mem_avail": mem.get("MemAvailable", mem.get("MemFree", 0)),
+                "cpu": cpu, "mhz": round(sum(freqs) / len(freqs) / 1000) if freqs else None, "mem_total": mem.get("MemTotal", 0), "mem_avail": mem.get("MemAvailable", mem.get("MemFree", 0)),
                 "disk_used": used, "disk_total": size, "uptime": up, "temp": max(temps) if temps else None, "top": top}}
         except TvError as e:
             return {"ok": False, "error": str(e)}

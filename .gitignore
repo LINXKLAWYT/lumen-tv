@@ -1,7 +1,7 @@
 # Build output
 launcher/.gradle/
 launcher/build/
-launcher/app/build/
+launcher/*/build/
 launcher/local.properties
 installer/build/
 installer/dist/

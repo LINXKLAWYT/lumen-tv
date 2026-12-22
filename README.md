@@ -4,12 +4,13 @@
 
 🌐 **Web: https://linxklawyt.github.io/lumen-tv/**
 
-Lumen TV son dos piezas:
+Lumen TV son tres piezas:
 
 | | Qué es |
 |---|---|
 | **App Lumen TV** (ordenador) | Para Windows (con instalador) y Linux. Se conecta a la TV por la red y, paso a paso y sin saber nada técnico: hace una copia de seguridad, desactiva el rastreo, la publicidad y las apps preinstaladas que no usas, instala el launcher y lo deja como Inicio. Todo se puede deshacer, y la app se actualiza sola. |
 | **Lumen TV (launcher)** | La pantalla de Inicio: fondo negro, dock de apps abajo, reloj grande, botones de Entradas, Wi-Fi y Ajustes, y tres estilos (**Cristal**, **Neón** y **Cine**). Una vez al día mira si hay versión nueva en GitHub y te ofrece instalarla con un clic del mando. |
+| **Lumen Media** (reproductor) | Vídeos, fotos y música de un USB o de la propia tele: subtítulos (`.srt`, `.vtt`, `.ass` y los internos), varios audios, velocidad, «Seguir viendo» y presentación de fotos. App aparte y opcional; se instala desde la app del ordenador, en *Launcher*, y se actualiza sola. |
 
 Funciona en Android TV y Google TV con Android 8.0 o superior (la limpieza también en versiones anteriores).
 No funciona en TV que no son Android (Samsung Tizen, LG webOS, Roku, Hisense VIDAA, Vizio SmartCast).
@@ -70,6 +71,7 @@ firmado por la marca.
 
 - `launcher/`: app Android (Java, minSdk 26). Estilos en `app/src/main/assets/styles/*.json`, actualizador en
   `Updater.java`.
+- `launcher/media/`: Lumen Media (Java, Media3 ExoPlayer), su propio APK. `Scanner.java` busca los archivos y `PlayerActivity.java` los reproduce.
 - `installer/`: la app. Python (`lumentv/core.py`, `safety.py`, `catalog.py`) con interfaz web (`lumentv/webui/`) en
   una ventana nativa (pywebview). `python -m lumentv` abre la ventana, `python -m lumentv --browser` la abre en el
   navegador y `python -m lumentv --host IP suggest` es la versión de terminal. Tests: `python -m unittest discover -s tests`.
@@ -80,4 +82,4 @@ firmado por la marca.
 ## Créditos y licencia
 
 MIT. Lumen TV se basa en [cleanyourtv](https://github.com/Gathin23/cleanyourtv) (MIT, © 2026 Gathin): el launcher, las
-listas probadas y las reglas de seguridad. La tipografía Outfit es OFL 1.1 (`launcher/FONT-LICENSE-OFL.txt`).
+listas probadas y las reglas de seguridad. Lumen Media usa [AndroidX Media3](https://github.com/androidx/media) (Apache 2.0). La tipografía Outfit es OFL 1.1 (`launcher/FONT-LICENSE-OFL.txt`).

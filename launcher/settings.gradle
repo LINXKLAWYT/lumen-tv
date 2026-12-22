@@ -14,3 +14,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "lumentv"
 include ':app'
+
+// Lumen Media: the video, photo and music player, its own APK so the launcher stays small.
+include ':media'

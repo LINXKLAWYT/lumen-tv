@@ -20,6 +20,8 @@ LUMEN_HOME = LUMEN_PKG + "/com.gathin.tvhome.MainActivity"
 LUMEN_DREAM = LUMEN_PKG + "/com.gathin.tvhome.ClockDream"
 REPO = "LINXKLAWYT/lumen-tv"
 UPDATE_URL = f"https://github.com/{REPO}/releases/latest/download/update.json"
+MEDIA_PKG = "io.github.linxklawyt.lumentv.media"
+MEDIA_UPDATE_URL = f"https://github.com/{REPO}/releases/latest/download/media-update.json"
 MIN_SDK = 26
 BATCH = 5
 
@@ -222,16 +224,16 @@ def enable(tv, pkg):
 
 # ---------------------------------------------------------------- launcher
 
-def fetch_release():
-    req = urllib.request.Request(UPDATE_URL, headers={"User-Agent": "LumenTV-Installer"})
+def fetch_release(url=UPDATE_URL):
+    req = urllib.request.Request(url, headers={"User-Agent": "LumenTV-Installer"})
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read(64 * 1024).decode("utf-8"))
 
 
-def download_latest(log):
-    rel = fetch_release()
-    dest = os.path.join(home_dir(), f"lumen-tv-{rel.get('versionName', 'latest')}.apk")
-    log(f"Descargando Lumen TV {rel.get('versionName')}…")
+def download_latest(log, url=UPDATE_URL, name="Lumen TV"):
+    rel = fetch_release(url)
+    dest = os.path.join(home_dir(), f"{name.lower().replace(' ', '-')}-{rel.get('versionName', 'latest')}.apk")
+    log(f"Descargando {name} {rel.get('versionName')}…")
     req = urllib.request.Request(rel["apk"], headers={"User-Agent": "LumenTV-Installer"})
     with urllib.request.urlopen(req, timeout=60) as r, open(dest, "wb") as f:
         f.write(r.read(64 * 1024 * 1024))
@@ -243,12 +245,30 @@ def download_latest(log):
     return dest, rel
 
 
-def installed_version(tv):
-    m = re.search(r"versionName=(\S+)", tv.sh(f"dumpsys package {LUMEN_PKG} | grep versionName"))
+def installed_version(tv, pkg=LUMEN_PKG):
+    m = re.search(r"versionName=(\S+)", tv.sh(f"dumpsys package {pkg} | grep versionName"))
     return m.group(1) if m else None
 
 
+def install_media(tv, p, apk, log, progress=None):
+    """Lumen Media, the video, photo and music player; allowed to read the files so it opens ready to use."""
+    _install_apk(tv, p, apk, log, progress)
+    tv.sh(f"appops set {MEDIA_PKG} REQUEST_INSTALL_PACKAGES allow")
+    for perm in (("READ_MEDIA_VIDEO", "READ_MEDIA_IMAGES", "READ_MEDIA_AUDIO") if p["sdk"] >= 33 else ("READ_EXTERNAL_STORAGE",)):
+        tv.sh(f"pm grant {MEDIA_PKG} android.permission.{perm}")
+    log(f"Lumen Media {installed_version(tv, MEDIA_PKG)} instalado.")
+
+
 def install_lumen(tv, p, apk, log, progress=None):
+    _install_apk(tv, p, apk, log, progress)
+    # Lets the launcher install its own updates; shows the Wi-Fi name; faster start.
+    tv.sh(f"appops set {LUMEN_PKG} REQUEST_INSTALL_PACKAGES allow")
+    tv.sh(f"pm grant {LUMEN_PKG} android.permission.ACCESS_FINE_LOCATION")
+    tv.sh(f"cmd package compile -m speed -f {LUMEN_PKG}", timeout=300)
+    log(f"Lumen TV {installed_version(tv)} instalado.")
+
+
+def _install_apk(tv, p, apk, log, progress=None):
     if p["sdk"] < MIN_SDK:
         raise TvError(f"Esta TV tiene Android SDK {p['sdk']} y Lumen TV necesita Android 8.0 (SDK {MIN_SDK}) o más. "
                       "La limpieza sí funciona; el launcher no se puede instalar.")
@@ -268,11 +288,6 @@ def install_lumen(tv, p, apk, log, progress=None):
         if "UPDATE_INCOMPATIBLE" in out:
             raise TvError("Hay otro Lumen TV firmado con otra clave. Desinstálalo desde Ajustes > Apps y repite.")
         raise TvError(f"La instalación falló: {out}")
-    # Lets the launcher install its own updates; shows the Wi-Fi name; faster start.
-    tv.sh(f"appops set {LUMEN_PKG} REQUEST_INSTALL_PACKAGES allow")
-    tv.sh(f"pm grant {LUMEN_PKG} android.permission.ACCESS_FINE_LOCATION")
-    tv.sh(f"cmd package compile -m speed -f {LUMEN_PKG}", timeout=300)
-    log(f"Lumen TV {installed_version(tv)} instalado.")
 
 
 def focused(tv):

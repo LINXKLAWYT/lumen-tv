@@ -1,0 +1,37 @@
+<resources>
+    <string name="tab_continue">Seguir viendo</string>
+    <string name="tab_videos">Vídeos</string>
+    <string name="tab_photos">Fotos</string>
+    <string name="tab_music">Música</string>
+    <string name="scanning">Buscando vídeos, fotos y música…</string>
+    <string name="empty_title">Todavía no hay nada</string>
+    <string name="empty_text">Conecta a la tele un USB con vídeos, fotos o música: aparecerá aquí solo.</string>
+    <string name="empty_tab">No hay archivos de este tipo.</string>
+    <string name="need_permission">Lumen Media necesita permiso para leer los archivos. Pulsa OK para permitirlo.</string>
+    <string name="internal">Memoria de la tele</string>
+    <string name="subtitles">Subtítulos</string>
+    <string name="audio">Audio</string>
+    <string name="speed">Velocidad</string>
+    <string name="none">Desactivados</string>
+    <string name="track">Pista %1$d</string>
+    <string name="external">archivo</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Siguiente</string>
+    <string name="play_pause">Reproducir o pausar</string>
+    <string name="restart">Desde el principio</string>
+    <string name="no_tracks">Este archivo no tiene</string>
+    <string name="resumed">Sigues en %1$s · «Desde el principio» en los controles</string>
+    <string name="play_error">Esta tele no puede reproducir el archivo (%1$s)</string>
+    <string name="audio_unsupported">Esta tele no puede descodificar el audio de este archivo</string>
+    <string name="photo_error">No se pudo abrir esta foto</string>
+    <string name="slideshow_on">Presentación en marcha</string>
+    <string name="slideshow_off">Presentación en pausa</string>
+    <string name="update_title">Lumen Media %1$s ya está disponible</string>
+    <string name="update_install">Actualizar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_downloading">Descargando la actualización…</string>
+    <string name="update_failed">No se pudo actualizar: %1$s</string>
+    <string name="lumen_up_to_date">Lumen Media está al día (%1$s)</string>
+    <string name="lumen_update_skip">Omitir esta versión</string>
+    <string name="lumen_update_allow">Permite que Lumen Media instale apps y vuelve a elegir Actualizar</string>
+</resources>
