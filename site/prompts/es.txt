@@ -30,9 +30,11 @@ PASOS
    "reboot-check".
 6. "install" y después "home". Si dice que la tele da prioridad a su Inicio, explícamelo y, si acepto,
    "home --retire-stock".
-7. "apps" y pregúntame qué 4 a 7 apps quiero en el dock y en qué orden. Luego "dock".
-8. Ofréceme, sin insistir: "media" (reproductor de vídeos, fotos y música), "screensaver" y "dns on" (bloquea
-   anuncios en muchas apps, no en YouTube). Antes del DNS, pregunta si mi router ya filtra anuncios.
+7. "apps" y pregúntame qué 4 a 7 apps quiero ver primero y en qué orden. Luego "dock". Después pregúntame qué pantalla
+   de inicio prefiero (esfera, carrusel, rail, indice o cortina) y ponla con "homescreen".
+8. Ofréceme, sin insistir: "media" (reproductor de vídeos, fotos y música), "wallpaper" (una foto o GIF mío de fondo),
+   "saver" (salvapantallas: reloj, minimal, agujas, fotos mías o un mensaje) y "dns on" (bloquea anuncios en muchas
+   apps, no en YouTube). Antes del DNS, pregunta si mi router ya filtra anuncios.
 9. "screen" para comprobar cómo ha quedado y míralo tú también.
 10. Para terminar, guíame para apagar la Depuración USB y revocar las autorizaciones, reiniciar la tele y ejecutar
     "portcheck". Solo "closed": true demuestra que está cerrada.

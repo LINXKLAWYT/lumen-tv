@@ -219,7 +219,7 @@
     <string name="ls_power">Ahorro de energía y apagado</string>
     <string name="ls_min">%1$d min</string>
     <string name="ls_hours">%1$d h</string>
-    <string name="ls_look_more">Columnas, fondo y reloj</string>
+    <string name="ls_look_more">Reloj, animaciones y más</string>
     <string name="ls_remotes">Bluetooth y accesorios</string>
     <string name="ls_language">Idioma</string>
     <string name="ls_date">Fecha y hora</string>
@@ -230,4 +230,19 @@
     <string name="ls_locked">Se activa desde la app del PC</string>
     <string name="ls_locked_long">Abre Lumen TV en el ordenador, conecta y elige Launcher > Reinstalar: así Lumen recibe el permiso.</string>
     <string name="ls_accessibility">Accesibilidad</string>
+    <string name="home_esfera">Esfera</string>
+    <string name="home_carrusel">Carrusel</string>
+    <string name="home_rail">Raíl</string>
+    <string name="home_indice">Índice</string>
+    <string name="home_cortina">Cortina</string>
+    <string name="ls_home">Pantalla de inicio</string>
+    <string name="ls_picture_own">Tu propio fondo</string>
+    <string name="ls_picture_none">Ninguno</string>
+    <string name="ls_picture_how">Envía una imagen desde la app Lumen TV del ordenador: Launcher › Fondo</string>
+    <string name="saver_light">Reloj con luz</string>
+    <string name="saver_minimal">Minimalista</string>
+    <string name="saver_hands">Reloj de agujas</string>
+    <string name="saver_photos">Mis fotos</string>
+    <string name="saver_message">Mi mensaje</string>
+    <string name="ls_saver_look">Aspecto del salvapantallas</string>
 </resources>

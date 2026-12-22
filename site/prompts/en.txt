@@ -31,9 +31,11 @@ STEPS
    "reboot-check".
 6. "install", then "home". If it says the TV gives priority to its own Home, explain that and, if I agree, run
    "home --retire-stock".
-7. "apps", and ask me which 4 to 7 apps I want in the dock and in what order. Then "dock".
-8. Offer these without insisting: "media" (video, photo and music player), "screensaver", and "dns on" (blocks ads in
-   many apps, not on YouTube). Before the DNS, ask whether my router already filters ads.
+7. "apps", and ask me which 4 to 7 apps I want first and in what order. Then "dock". Then ask me which Home screen I
+   prefer (esfera: sphere, carrusel: carousel, rail, indice: index, cortina: curtain) and set it with "homescreen".
+8. Offer these without insisting: "media" (video, photo and music player), "wallpaper" (a photo or GIF of mine),
+   "saver" (screensaver: reloj, minimal, agujas for clocks, fotos for my photos, mensaje for a message), and "dns on"
+   (blocks ads in many apps, not on YouTube). Before the DNS, ask whether my router already filters ads.
 9. "screen" to see how it turned out, and look at the picture yourself.
 10. To finish, walk me through turning USB debugging off and revoking authorisations, restarting the TV, and run
     "portcheck". Only "closed": true proves it is closed.

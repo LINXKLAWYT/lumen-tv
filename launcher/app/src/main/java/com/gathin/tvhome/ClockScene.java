@@ -181,7 +181,7 @@ final class ClockScene {
     }
 
     /** WallpaperPlayer's decode: sampled and scaled down to cover the screen, never bigger than 4K. */
-    private static Bitmap decode(File file, int screenW, int screenH, boolean trueColor) {
+    static Bitmap decode(File file, int screenW, int screenH, boolean trueColor) {
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;

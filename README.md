@@ -1,6 +1,6 @@
 # Lumen TV
 
-**Limpia tu Android TV o Google TV y ponle una pantalla de Inicio propia, estilo Apple TV, que se actualiza sola.**
+**Limpia tu Android TV o Google TV y ponle una pantalla de Inicio propia, a tu gusto, que se actualiza sola.**
 
 🌐 **Web: https://linxklawyt.github.io/lumen-tv/**
 
@@ -9,7 +9,7 @@ Lumen TV son tres piezas:
 | | Qué es |
 |---|---|
 | **App Lumen TV** (ordenador) | Para Windows (con instalador) y Linux. Se conecta a la TV por la red y, paso a paso y sin saber nada técnico: hace una copia de seguridad, desactiva el rastreo, la publicidad y las apps preinstaladas que no usas, instala el launcher y lo deja como Inicio. Todo se puede deshacer, y la app se actualiza sola. |
-| **Lumen TV (launcher)** | La pantalla de Inicio: fondo negro, dock de apps abajo, reloj grande, botones de Entradas, Wi-Fi y Ajustes, y tres estilos (**Cristal**, **Neón** y **Cine**). Incluye sus propios **Ajustes** (sonido, imagen, red, bloqueo de anuncios, apps, salvapantallas y sistema), que abren los de la tele cuando hace falta. Una vez al día mira si hay versión nueva en GitHub y te ofrece instalarla con un clic del mando. |
+| **Lumen TV (launcher)** | Cinco pantallas de Inicio (**Esfera**, **Carrusel**, **Raíl**, **Índice** y **Cortina**), tres estilos (**Cristal**, **Neón** y **Cine**), y tu propio fondo y salvapantallas, con fotos o GIF enviados desde el ordenador. Incluye sus propios **Ajustes** (sonido, imagen, red, bloqueo de anuncios, apps, salvapantallas y sistema), que abren los de la tele cuando hace falta. Una vez al día mira si hay versión nueva en GitHub y te ofrece instalarla con un clic del mando. |
 | **Lumen Media** (reproductor) | Vídeos, fotos y música de un USB o de la propia tele: subtítulos (`.srt`, `.vtt`, `.ass` y los internos), varios audios, velocidad, «Seguir viendo» y presentación de fotos. App aparte y opcional; se instala desde la app del ordenador, en *Launcher*, y se actualiza sola. |
 
 Funciona en Android TV y Google TV con Android 8.0 o superior (la limpieza también en versiones anteriores).
@@ -36,7 +36,7 @@ la bloquea al principio, mira [Preguntas](https://linxklawyt.github.io/lumen-tv/
    2. **Copia de seguridad**.
    3. **Limpieza**: revisa la propuesta y pulsa *Desactivar los marcados*. Las apps que usa la familia (Netflix,
       YouTube, el asistente, Chromecast…) vienen **sin marcar**.
-   4. **Launcher**: *Instalar desde GitHub* y *Hacer Lumen TV la pantalla de Inicio*. Elige las apps del dock.
+   4. **Launcher**: *Instalar desde GitHub* y *Hacer Lumen TV la pantalla de Inicio*. Elige tus apps favoritas. En *Personalizar* cambias la pantalla de inicio, el fondo y el salvapantallas.
    5. **Extras**: DNS con bloqueo de anuncios (opcional).
    7. **Cerrar ADB**: desactiva la depuración en la TV, reiníciala y comprueba que el puerto sale **CERRADO**.
 
@@ -82,7 +82,7 @@ firmado por la marca.
 
 ## Para desarrolladores
 
-- `launcher/`: app Android (Java, minSdk 26). Estilos en `app/src/main/assets/styles/*.json`, actualizador en
+- `launcher/`: app Android (Java, minSdk 26). Pantallas de inicio en `HomeLayout.java` y `HomeStage.java`, salvapantallas en `SaverView.java`, estilos en `app/src/main/assets/styles/*.json`, actualizador en
   `Updater.java`.
 - `launcher/media/`: Lumen Media (Java, Media3 ExoPlayer), su propio APK. `Scanner.java` busca los archivos y `PlayerActivity.java` los reproduce.
 - `installer/`: la app. Python (`lumentv/core.py`, `safety.py`, `catalog.py`) con interfaz web (`lumentv/webui/`) en

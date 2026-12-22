@@ -48,6 +48,9 @@ final class WallpaperPlayer {
     private final int dimColor;
     /** The picture on screen, released once the next one has been drawn. */
     private Bitmap current;
+    /** The picture on screen when it is a GIF; plays only while Home is in front. */
+    private android.graphics.drawable.Drawable moving;
+    private final boolean mayMove;
     private boolean active;
     private boolean closed;
     private boolean loading;
@@ -90,6 +93,7 @@ final class WallpaperPlayer {
         image = new ImageView(context);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mayMove = config.animations && !config.reducedMotion;
         names = config.wallpaperCaptions && config.wallpaperEnabled && !files.isEmpty()
                 ? WallpaperCaptions.read(files.get(0).getParentFile()) : Collections.emptyMap();
         caption = names.isEmpty() ? null : makeCaption(context, root);
@@ -117,6 +121,7 @@ final class WallpaperPlayer {
                 // The picture covers the whole screen: the root's plain colour under it is overdraw.
                 root.setBackground(null);
                 displayed = first.getName();
+                animate(first);
                 showCaption(false);
                 if (!displayed.equals(previous)) {
                     preferences.edit().putString("image", displayed)
@@ -132,11 +137,13 @@ final class WallpaperPlayer {
 
     void start() {
         active = true;
+        Gif.play(moving, true);
         update();
     }
 
     void stop() {
         active = false;
+        Gif.play(moving, false);
     }
 
     /** Drops the wallpaper texture when Home is hidden and Android asks the process to free memory. */
@@ -146,6 +153,7 @@ final class WallpaperPlayer {
         // The renderer may still have a queued frame that references this hardware bitmap. Drop our references and
         // let Android reclaim its native buffer after rendering releases it instead of recycling it mid-frame.
         current = null;
+        moving = null;
         displayed = "";
         root.setBackgroundColor(backgroundColor);
     }
@@ -196,6 +204,7 @@ final class WallpaperPlayer {
                 }
                 show(bitmap);
                 displayed = next.getName();
+                animate(next);
                 showCaption(true);
                 if (!displayed.equals(previous) || changed == 0) {
                     preferences.edit().putString("image", displayed)
@@ -281,6 +290,35 @@ final class WallpaperPlayer {
         StringBuilder key = new StringBuilder();
         for (File file : images) key.append(file.getName()).append(':').append(file.length()).append(';');
         return key.toString();
+    }
+
+    /** Swaps a GIF's first frame, already on screen, for the moving picture; and darkens it, which its file cannot be. */
+    private void animate(File file) {
+        moving = null;
+        if (!Gif.is(file)) {
+            image.clearColorFilter();
+            return;
+        }
+        int dim = dimOf(new File(file.getParentFile(), "wallpaper.dim"));
+        image.setColorFilter((dim * 255 / 100) << 24, android.graphics.PorterDuff.Mode.SRC_ATOP);
+        if (!mayMove) return;
+        decoder.execute(() -> {
+            android.graphics.drawable.Drawable d = Gif.load(file);
+            if (d != null) root.post(() -> {
+                if (closed || !file.getName().equals(displayed)) return;
+                moving = d;
+                image.setImageDrawable(d);
+                Gif.play(d, active);
+            });
+        });
+    }
+
+    private static int dimOf(File file) {
+        try {
+            return Math.max(0, Math.min(80, Integer.parseInt(new String(java.nio.file.Files.readAllBytes(file.toPath())).trim())));
+        } catch (java.io.IOException | RuntimeException e) {
+            return 0;
+        }
     }
 
     /** Puts a picture on screen and releases the previous one after a frame has drawn the new one. */

@@ -58,8 +58,9 @@
     });
   }
 
-  function styles() {
-    var root = document.getElementById("estilos");
+  function styles() { tabs("pantallas"); tabs("estilos"); }
+  function tabs(id) {
+    var root = document.getElementById(id);
     if (!root) return;
     var buttons = root.querySelectorAll(".tabs button");
     var panes = root.querySelectorAll("[data-pane]");
@@ -68,7 +69,7 @@
       panes.forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== id; });
     }
     buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-show")); }); });
-    show("cristal");
+    show(buttons[0].getAttribute("data-show"));
   }
 
   function prompt() {
@@ -82,7 +83,7 @@
         b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
       });
       if (texts[l]) { box.textContent = texts[l]; box.scrollTop = 0; return; }
-      fetch("prompts/" + l + ".txt?v=5").then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      fetch("prompts/" + l + ".txt?v=6").then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then(function (t) { texts[l] = t.trim(); if (lang === l) { box.textContent = texts[l]; box.scrollTop = 0; } })
         .catch(function () { box.textContent = location.href.replace(/[^/]*$/, "") + "prompts/" + l + ".txt"; });
     }

@@ -94,7 +94,7 @@ import java.util.Set;
 /**
  * tvOS style home: black, a pinned dock row, an app grid, and one glass highlight that springs between tiles.
  */
-public class MainActivity extends Activity implements AppAdapter.TileListener {
+public class MainActivity extends Activity implements AppAdapter.TileListener, HomeStage.Host {
     @Override
     protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
@@ -142,6 +142,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean coocaaSources;
 
     private AppAdapter adapter;
+    /** Lumen TV's Home screen (HomeLayout). The header and grid of activity_main.xml only show while ordering apps. */
+    private HomeStage stage;
+    private View classic;
+    private View topButtons;
+    /** The owner's own picture is behind Home: no glow or sky over it. */
+    private boolean ownPicture;
     private RecyclerView grid;
     private FrameLayout root;
     private WallpaperPlayer wallpaperPlayer;
@@ -525,7 +531,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         getWindow().setBackgroundDrawable(null);
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         sky = findViewById(R.id.sky);
-        sky.setIntensity(cfg.skyIntensity);
+        ownPicture = cfg.wallpaperEnabled && !cfg.wallpapers.isEmpty();
+        sky.setIntensity(ownPicture ? 0 : cfg.skyIntensity);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -533,7 +540,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
         // a fade renders it into a full-screen offscreen buffer first.
         ambient.forceHasOverlappingRendering(false);
-        ambientGlow = cfg.ambientGlow;
+        ambientGlow = cfg.ambientGlow && !ownPicture;
         glowSnap = cfg.glowSnap;
         appGlow = cfg.appGlow;
         if (!ambientGlow) ambient.setVisibility(View.GONE);
@@ -879,9 +886,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
-        iconOnlyButtons = cfg.iconOnlyButtons;
+        // The Sphere's top app reaches up between the buttons' row and the clock: round buttons leave it room.
+        boolean ring = HomeLayout.current(this) == HomeLayout.ESFERA;
+        iconOnlyButtons = cfg.iconOnlyButtons || ring;
         topMenu = cfg.topMenu;
-        wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
+        wifiIconOnly = iconOnlyButtons && (ring || cfg.wifiLabelWidth <= 0);
         if (cfg.wifiStatusColor) {
             wifiPlainTint = btnWifi.getCompoundDrawableTintList();
             wifiOnlineTint = getColorStateList(R.color.pill_icon_online);
@@ -909,11 +918,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             topButtons.setGravity(Gravity.CENTER_VERTICAL);
         }
         if (iconOnlyButtons) {
-            if (cfg.wifiLabelWidth > 0) btnWifi.setMaxWidth(Math.round(cfg.wifiLabelWidth * density));
+            if (cfg.wifiLabelWidth > 0 && !ring) btnWifi.setMaxWidth(Math.round(cfg.wifiLabelWidth * density));
             else makeIconOnly(btnWifi);
             makeIconOnly((TextView) btnSettings);
         }
-        if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
+        if (cfg.iconOnlyInputs || ring) makeIconOnly((TextView) btnInputs);
         iconOnlyVpn = vpnPill && cfg.iconOnlyVpn;
         if (iconOnlyVpn) {
             vpnPlainBackground = btnVpn.getBackground().getConstantState();
@@ -930,16 +939,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         boolean rtlMenuBar = getResources().getBoolean(R.bool.rtl_menu_bar);
         View.OnKeyListener pillKeys = (v, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (stage != null) stage.wake();
+            if (stage != null && stage.buttonsKey() == KeyEvent.KEYCODE_DPAD_DOWN
+                    && (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN)) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) focusTile(lastFocused);   // the buttons are under the apps
+                return true;
+            }
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
-                focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
+                focusTile(singleRow || stage != null ? lastFocused : lastFocused % COLUMNS);
                 return true;
             }
             int firstButton = btnInputs.getVisibility() == View.VISIBLE ? R.id.btnInputs : firstTopButton().getId();
             int leftButton = rtlMenuBar ? R.id.btnSettings : firstButton;
             int rightButton = rtlMenuBar ? firstButton : R.id.btnSettings;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v.getId() == leftButton;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                boolean end = v.getId() == leftButton;
+                if (end && stage != null && stage.buttonsKey() == KeyEvent.KEYCODE_DPAD_RIGHT) focusTile(lastFocused);
+                return end;
+            }
             return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton;
         };
         btnInputs.setOnKeyListener(pillKeys);
@@ -959,6 +978,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         }
         if (festive) applyFestiveSkin((TextView) btnInputs, (TextView) btnSettings);
+        setUpStage(cfg);
 
         // Hide the glass when focus leaves the tiles.
         // Taken off in onDestroy: recreate() keeps the window, and a listener left on it held every earlier Home.
@@ -1081,7 +1101,34 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     static final String ACTION_SETTINGS_LUMEN = "io.github.linxklawyt.lumentv.action.SETTINGS";
 
+    /** The desktop app sent a picture or chose a Home screen ("home": a HomeLayout id): rebuild with it. */
+    static final String ACTION_REFRESH = "io.github.linxklawyt.lumentv.action.REFRESH";
+
+    private boolean refreshIfAsked(Intent intent) {
+        if (intent == null || !ACTION_REFRESH.equals(intent.getAction())) return false;
+        HomeLayout chosen = HomeLayout.byId(intent.getStringExtra("home"));
+        boolean picture = intent.getBooleanExtra("picture", false), saver = intent.getBooleanExtra("saver", false);
+        setIntent(new Intent(Intent.ACTION_MAIN));
+        if (chosen != null) HomeLayout.set(this, chosen);
+        // A picture just sent wins over an earlier choice made on the TV.
+        if (picture) getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).edit().remove(Config.WALLPAPER_CHOICE_KEY).commit();
+        if (chosen != null || picture) bumpRevision(this);     // onResume sees it and rebuilds
+        if (saver) {
+            // A screensaver just sent: it wins over the template picked on the TV, and shows itself right away.
+            getSharedPreferences(LumenStyle.PREFS, MODE_PRIVATE).edit().remove(SaverConfig.KEY).commit();
+            startActivity(new Intent(this, ClockActivity.class));
+        }
+        return true;
+    }
+
+    /** Home rebuilds itself on its next onResume. */
+    static void bumpRevision(Context ctx) {
+        SharedPreferences p = ctx.getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        p.edit().putLong(Config.SETTINGS_REVISION_KEY, p.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).commit();
+    }
+
     private boolean openLauncherSettingsIfAsked(Intent intent) {
+        if (refreshIfAsked(intent)) return true;
         if (intent != null && ACTION_SETTINGS_LUMEN.equals(intent.getAction())) {
             setIntent(new Intent(Intent.ACTION_MAIN));
             startActivity(new Intent(this, LumenSettingsActivity.class));
@@ -1114,6 +1161,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         grid.scrollToPosition(0);
         lastFocused = 0;
         lastFocusedKey = adapter.getItemCount() > 0 ? adapter.keyAt(0) : null;
+        if (stage != null) stage.selectPosition(0);
         if (stopped) {
             tileRefresh.onHomeAgain();
         } else {
@@ -1135,6 +1183,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         updateClockVisibility();
         clockRefresh.start();   // with timeReceiver: while Home is visible, paused or not
+        if (stage != null) stage.start();
         tileRefresh.onStart();
     }
 
@@ -1249,6 +1298,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void reloadApps(boolean animate, boolean rebuild, boolean entrance) {
         cancelPendingFocusScroll();
+        if (stage != null) {
+            // Without a rebuild the artwork is still there; only onTrimMemory empties the stage, and that rebuilds.
+            boolean hadFocus = animate || stage.isFocused() || getCurrentFocus() == null;
+            if (rebuild) {
+                reloadTiles();
+                syncStage();
+            }
+            if (hadFocus && appLibrary == null) focusTile(lastFocused);
+            tilesReady = true;
+            startPendingSettingsReorder();
+            showCardPrompt();
+            return;
+        }
         RecyclerView.ViewHolder footer = grid.findViewHolderForAdapterPosition(adapter.appCount());
         final boolean restoreLibrary = adapter.isLibraryAt(adapter.appCount()) && footer != null
                 && footer.itemView.findViewById(R.id.btnLibrary) != null
@@ -1392,6 +1454,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         started = false;
         unregisterReceiver(timeReceiver);
         clockRefresh.stop();
+        if (stage != null) stage.stop();
         handler.removeCallbacks(clockCheck);
         stopped = true;
         tileRefresh.onStop();
@@ -1415,6 +1478,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
         adapter.clear();
+        if (stage != null) stage.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
         grid.setAdapter(null);
@@ -1582,6 +1646,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Adapter position of the focused tile, or -1 when focus is not on a tile. */
     private int focusedTilePosition() {
         View f = getCurrentFocus();
+        if (stage != null && f == stage) return stage.adapterPosition();
         if (f == null || f.getId() != R.id.card || !(f.getParent() instanceof View)) return -1;
         return grid.getChildAdapterPosition((View) f.getParent());
     }
@@ -1610,8 +1675,71 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         orderAtStart = adapter.movableKeys();
         glass.setAccent(REORDER_ACCENT);
         btnReorder.setActivated(true);
+        if (stage != null) showEditor(true);
         return true;
     }
+
+    // ---- Lumen TV's Home screens ----------------------------------------------------------------
+
+    /** Puts the chosen Home screen in, and the top buttons where it has room for them. */
+    private void setUpStage(Config cfg) {
+        HomeLayout layout = HomeLayout.current(this);
+        classic = (View) clockBlock.getParent().getParent();
+        topButtons = findViewById(R.id.topButtons);
+        stage = new HomeStage(this, layout, cfg, this);
+        int index = root.indexOfChild(classic);
+        root.addView(stage, index, new FrameLayout.LayoutParams(-1, -1));
+        ((ViewGroup) topButtons.getParent()).removeView(topButtons);
+        boolean below = layout == HomeLayout.CARRUSEL;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2,
+                below ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.TOP | Gravity.RIGHT);
+        lp.topMargin = lp.bottomMargin = Math.round(34 * density);
+        lp.rightMargin = below ? 0 : Math.round(56 * density);
+        root.addView(topButtons, index + 1, lp);
+        classic.setVisibility(View.GONE);
+    }
+
+    private void syncStage() {
+        int at = adapter.positionOf(lastFocusedKey);
+        stage.load(adapter, at >= 0 ? at : lastFocused);
+    }
+
+    /** Ordering apps needs them all in sight: the grid stands in for the Home screen while it lasts. */
+    private void showEditor(boolean on) {
+        classic.setVisibility(on ? View.VISIBLE : View.GONE);
+        stage.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        topButtons.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        if (on) return;
+        hideGlass();
+        hideHero();
+        syncStage();
+        stage.requestFocus();
+    }
+
+    @Override public void onAppSelected(int position) {
+        lastFocused = position;
+        lastFocusedKey = adapter.keyAt(position);
+        // Once the remote stops: going through the apps quickly should not restart the glow at every one.
+        handler.removeCallbacks(stageGlow);
+        handler.postDelayed(stageGlow, 140);
+    }
+
+    private final Runnable stageGlow = () -> {
+        if (!reordering && !isDestroyed()) showGlowOnly(lastFocused);
+    };
+
+    @Override public void onAppOpened(int position) { adapter.open(position); }
+
+    @Override public void onButtonsRequested() {
+        (btnInputs.getVisibility() == View.VISIBLE ? btnInputs : firstTopButton()).requestFocus();
+    }
+
+    @Override public void onCurtain(float open) {
+        topButtons.setAlpha(open);
+        if (!reordering) topButtons.setVisibility(open > 0.01f ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    @Override public int colorOf(int position) { return adapter.ambientColorAt(position); }
 
     /** Edit dock (Settings menu): focus goes to the first dock place, which OK then chooses. */
     private void startDockEdit() {
@@ -1776,6 +1904,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         }
         if (fillDockLeavesSlots) reloadTiles();   // the empty dock slots left out while reordering come back
+        if (stage != null) showEditor(false);
     }
 
     /**
@@ -2725,6 +2854,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void focusLibrary() {
         cancelPendingFocusScroll();
+        if (stage != null) {
+            focusTile(lastFocused);
+            return;
+        }
         int position = adapter.appCount();
         if (!adapter.isLibraryAt(position)) return;
         RecyclerView.ViewHolder holder = grid.findViewHolderForAdapterPosition(position);
@@ -2761,6 +2894,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         grid.smoothScrollToPosition(position);
     }
 
+    private boolean editorLaidOut() { return grid.getChildCount() > 0 && grid.getHeight() > 0; }
+
     private void cancelPendingFocusScroll() {
         if (pendingFocusScroll != null) {
             grid.removeOnScrollListener(pendingFocusScroll);
@@ -2772,6 +2907,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void focusTile(int position) {
         libraryFocusPending = false;
         cancelPendingFocusScroll();
+        if (stage != null && !reordering) {
+            if (stage.isEmpty()) firstTopButton().requestFocus();
+            else {
+                stage.selectPosition(Math.max(0, Math.min(position, adapter.appCount() - 1)));
+                stage.requestFocus();
+            }
+            return;
+        }
+        if (stage != null && grid.findViewHolderForAdapterPosition(position) == null && !editorLaidOut()) {
+            // The grid was only just shown: focus once it has its tiles.
+            grid.postDelayed(() -> {
+                if (reordering) focusTile(position);
+            }, 60);
+            return;
+        }
         if (adapter.appCount() == 0) {
             if (adapter.isLibraryAt(0)) focusLibrary();
             else firstTopButton().requestFocus();
@@ -3751,11 +3901,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** Drop in: fade and unfold from the top edge, hanging under the anchor pill. */
     private void dropIn(PopupWindow popup, View panel, View anchor, int gravity) {
+        int gap = (int) (10 * density);
+        int[] at = new int[2];
+        anchor.getLocationInWindow(at);
+        panel.measure(View.MeasureSpec.makeMeasureSpec(popup.getWidth(), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        boolean rises = at[1] + anchor.getHeight() + gap + panel.getMeasuredHeight() > root.getHeight();
         panel.setAlpha(0f);
-        panel.setPivotY(0f);
+        panel.setPivotY(rises ? panel.getMeasuredHeight() : 0f);
         panel.setScaleY(0.92f);
-        panel.setTranslationY(-8 * density);
-        popup.showAsDropDown(anchor, 0, (int) (10 * density), gravity);
+        panel.setTranslationY((rises ? 8 : -8) * density);
+        // The Carousel's buttons are at the bottom: their menus open upwards.
+        if (rises) popup.showAtLocation(root, Gravity.NO_GRAVITY, at[0], Math.max(gap, at[1] - gap - panel.getMeasuredHeight()));
+        else popup.showAsDropDown(anchor, 0, gap, gravity);
         panel.animate().alpha(1f).scaleY(1f).translationY(0f).setDuration(reducedMotion ? Motion.REDUCED_MS : 220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
     }
@@ -3847,7 +4004,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Lumen TV: the TV status screen.
         addSettingsMenuRow(rows, popup, R.string.lumen_status_title, () -> open(new Intent(this, SystemInfoActivity.class)));
         if (moduleCards) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
-        if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
+        if (dockRow && stage == null) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
         // A launcher may not restart the TV itself; the Home key helper can open the system power menu instead.
         if (HomeKeyService.canOpenPowerMenu()) addSettingsMenuRow(rows, popup, R.string.power_menu, HomeKeyService::openPowerMenu);
@@ -3963,7 +4120,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        if (dockRow && position < adapter.movableCount()) {
+        if (stage == null && dockRow && position < adapter.movableCount()) {
             boolean inDock = position < COLUMNS;
             addSettingsMenuRow(rows, popup, inDock ? R.string.tile_replace_in_dock : R.string.tile_add_to_dock,
                     () -> startDockEditFor(key, inDock));
@@ -3989,7 +4146,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int[] at = new int[2];
         card.getLocationInWindow(at);
         int gap = (int) (10 * density), height = panel.getMeasuredHeight();
-        if (at[1] + card.getHeight() + gap + height <= root.getHeight()) {
+        if (stage != null && card == stage) {
+            // Under the app, over it, or beside it: wherever the menu fits.
+            Rect app = stage.selectedRect();
+            boolean under = app.bottom + gap + height <= root.getHeight(), over = app.top - gap - height >= 0;
+            int x = under || over ? app.left : app.right + 2 * gap;
+            int y = under ? app.bottom + gap : over ? app.top - gap - height : Math.max(gap, app.centerY() - height / 2);
+            popup.showAtLocation(root, Gravity.NO_GRAVITY, x, y);
+            if (animations && !reducedMotion) {
+                panel.setAlpha(0f);
+                panel.animate().alpha(1f).setDuration(180).start();
+            }
+        } else if (at[1] + card.getHeight() + gap + height <= root.getHeight()) {
             dropIn(popup, panel, card, Gravity.START);
         } else {
             panel.setAlpha(0f);

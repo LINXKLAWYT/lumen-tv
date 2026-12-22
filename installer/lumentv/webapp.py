@@ -20,7 +20,7 @@ import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, catalog, core, devices, selfupdate
+from . import __version__, catalog, core, devices, look, selfupdate
 from .adbconn import TV, TvError, find_tvs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -405,6 +405,37 @@ class Api:
                 devices.update(self._tv_id, dock={"apps": cfg["dock_apps"], "columns": cfg["columns"]})
             return None
         return self._run(work)
+
+    # ------------------------------------------------------------ the look: Home screen, background, screensaver
+
+    def _look(self, fn):
+        def work():
+            self._need_tv()
+            return fn(self._tv)
+        return self._run(work)
+
+    def look_status(self):
+        return self._look(look.status)
+
+    def set_home_screen(self, home):
+        return self._look(lambda tv: look.set_home(tv, str(home)))
+
+    def set_wallpaper(self, picture, dim=0):
+        return self._look(lambda tv: look.set_wallpaper(tv, picture, lambda i, n: self._progress("wallpaper", i, n), dim))
+
+    def saver_begin(self):
+        return self._look(look.begin_photos)
+
+    def saver_photo(self, index, picture):
+        return self._look(lambda tv: look.add_photo(tv, index, picture))
+
+    def set_saver(self, cfg, new_photos=False):
+        def work(tv):
+            out = look.set_saver(tv, dict(cfg), bool(new_photos), self._log)
+            core.set_screensaver(tv, self._probe, self._log)
+            look._refresh(tv, "--ez saver true")           # shows it at once; any key closes it
+            return out
+        return self._look(work)
 
     # ------------------------------------------------------------ TV status: specs and live usage
 

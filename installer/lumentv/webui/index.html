@@ -24,6 +24,7 @@
       <button data-go="restore" data-need="tv"><span class="num">6</span>Restaurar</button>
       <button data-go="close"><span class="num">7</span>Cerrar ADB</button>
       <div class="navsep"></div>
+      <button data-go="look" data-need="tv"><span class="num">🎨</span>Personalizar</button>
       <button data-go="remote" data-need="tv"><span class="num">🎮</span>Mando y vista</button>
       <button data-go="status" data-need="tv"><span class="num">📊</span>Estado de la tele</button>
     </nav>
@@ -67,7 +68,7 @@
         <div class="mytvs mt2" id="mytvs-w"></div>
         <div class="grid g3 mt2">
           <div class="card rise"><div class="ico">🛡️</div><h3>Seguro</h3><p>Nunca toca el núcleo de Android, Play Store, el mando ni las entradas HDMI. Nada se desinstala.</p></div>
-          <div class="card rise"><div class="ico">🎨</div><h3>Tres estilos</h3><p>Cristal, Neón y Cine. Cámbialo cuando quieras con el mando.</p></div>
+          <div class="card rise"><div class="ico">🎨</div><h3>A tu gusto</h3><p>Cinco pantallas de inicio, tres estilos y tu propio fondo y salvapantallas.</p></div>
           <div class="card rise"><div class="ico">🔄</div><h3>Siempre al día</h3><p>La tele y esta app buscan versiones nuevas solas.</p></div>
         </div>
       </section>
@@ -147,13 +148,13 @@
           </div>
         </div>
         <div class="card rise mt">
-          <div class="row"><h3 style="margin:0">3 · Tu dock</h3><div class="sp" style="flex:1"></div>
+          <div class="row"><h3 style="margin:0">3 · Tus apps favoritas</h3><div class="sp" style="flex:1"></div>
             <span class="muted">Huecos</span><div class="seg" id="cols"><button>4</button><button>5</button><button>6</button><button>7</button></div></div>
-          <p class="mt">Toca una app para añadirla. Arrastra para cambiar el orden.</p>
+          <p class="mt">Salen las primeras en la tele. Toca una app para añadirla y arrastra para cambiar el orden.</p>
           <div class="slots" id="slots"></div>
           <div class="apps" id="apps"></div>
-          <div class="row mt"><button class="btn primary" id="dockbtn">Enviar dock a la TV</button>
-            <span class="faint">El estilo (Cristal, Neón o Cine) se elige en la tele: mantén OK sobre Ajustes › Ajustes del lanzador.</span></div>
+          <div class="row mt"><button class="btn primary" id="dockbtn">Enviar a la TV</button>
+            <span class="faint">La pantalla de inicio, el fondo y el salvapantallas están en Personalizar.</span></div>
         </div>
         <div class="card rise mt">
           <div class="row"><div style="flex:1;min-width:260px"><h3>4 · Reproductor Lumen Media</h3>
@@ -177,10 +178,64 @@
           </div>
           <div class="card rise">
             <div class="ico">🕰️</div>
-            <h3>Salvapantallas de reloj</h3>
-            <p>Un reloj que se mueve suavemente sobre negro cuando la tele está en reposo. Necesita Lumen TV instalado.</p>
-            <div class="row mt"><button class="btn primary" id="dreambtn">Usar el reloj de Lumen TV</button></div>
+            <h3>Salvapantallas</h3>
+            <p>Usa el de Lumen TV cuando la tele está en reposo. Puedes elegir una plantilla o poner tus fotos.</p>
+            <div class="row mt"><button class="btn primary" id="dreambtn">Usar el de Lumen TV</button><button class="btn ghost" data-go="look">Personalizar</button></div>
           </div>
+        </div>
+      </section>
+
+      <!-- ============ LOOK ============ -->
+      <section class="page" id="p-look" data-title="Personalizar">
+        <p class="lead">Cambia el aspecto de la tele desde aquí. Tus imágenes van directas del ordenador a la tele, sin pasar por Internet.</p>
+        <div class="card rise">
+          <h3>Pantalla de inicio</h3>
+          <p>Toca una y se cambia al momento en la tele.</p>
+          <div class="picks mt" id="homes">
+            <button class="pick" data-home="esfera"><svg viewBox="0 0 96 54" aria-hidden="true"><circle cx="48" cy="28" r="3"/><rect x="61.5" y="10.0" width="9" height="5.6" rx="1"/><rect x="72.0" y="19.5" width="9" height="5.6" rx="1"/><rect x="72.0" y="30.9" width="9" height="5.6" rx="1"/><rect x="61.5" y="40.4" width="9" height="5.6" rx="1"/><rect x="25.5" y="40.4" width="9" height="5.6" rx="1"/><rect x="15.0" y="30.9" width="9" height="5.6" rx="1"/><rect x="15.0" y="19.5" width="9" height="5.6" rx="1"/><rect x="25.5" y="10.0" width="9" height="5.6" rx="1"/><rect class="a" x="40" y="4" width="16" height="9" rx="1.5"/></svg><b>Esfera</b><span>Las apps rodean el reloj</span></button>
+            <button class="pick" data-home="carrusel"><svg viewBox="0 0 96 54" aria-hidden="true"><rect x="4" y="19" width="22" height="13" rx="1.5"/><rect x="70" y="19" width="22" height="13" rx="1.5"/><rect class="a" x="30" y="14" width="36" height="21" rx="2"/><rect x="38" y="44" width="20" height="4" rx="2"/></svg><b>Carrusel</b><span>La app elegida, grande en el centro</span></button>
+            <button class="pick" data-home="rail"><svg viewBox="0 0 96 54" aria-hidden="true"><rect x="4" y="5" width="11" height="6.5" rx="1"/><rect x="4" y="14" width="11" height="6.5" rx="1"/><rect class="a" x="4" y="23" width="20" height="11" rx="1.5"/><rect x="4" y="37" width="11" height="6.5" rx="1"/><rect x="4" y="46" width="11" height="6.5" rx="1"/><rect x="62" y="40" width="28" height="8" rx="1"/></svg><b>Raíl</b><span>Tira lateral y mucho espacio</span></button>
+            <button class="pick" data-home="indice"><svg viewBox="0 0 96 54" aria-hidden="true"><rect x="6" y="3" width="14" height="8" rx="1"/><rect class="a" x="6" y="16" width="34" height="20" rx="2"/><rect x="6" y="41" width="18" height="10" rx="1"/><rect class="b" x="52" y="0" width="44" height="54"/></svg><b>Índice</b><span>Lista de logos y color de la app</span></button>
+            <button class="pick" data-home="cortina"><svg viewBox="0 0 96 54" aria-hidden="true"><rect x="8" y="10" width="36" height="14" rx="2"/><rect class="b" x="0" y="37" width="96" height="17"/><rect class="a" x="6" y="40" width="18" height="10" rx="1.5"/><rect x="28" y="41" width="14" height="8" rx="1"/><rect x="46" y="41" width="14" height="8" rx="1"/><rect x="64" y="41" width="14" height="8" rx="1"/></svg><b>Cortina</b><span>Solo el reloj hasta que pulsas</span></button>
+          </div>
+        </div>
+        <div class="card rise mt">
+          <h3>Fondo</h3>
+          <div class="grid g2 mt">
+            <div class="screen169"><canvas id="wpcanvas" width="1920" height="1080"></canvas><img id="wpgif" alt="" hidden></div>
+            <div>
+              <p id="wpstate">Elige una imagen y mira aquí cómo queda.</p>
+              <div class="row mt"><button class="btn" id="wppick">Elegir imagen o GIF…</button><input type="file" id="wpfile" accept="image/*" hidden></div>
+              <label class="slide mt">Oscurecer<input type="range" id="wpdim" min="0" max="80" value="25"><output id="wpdimv">25 %</output></label>
+              <div class="row mt"><button class="btn primary" id="wpsend" disabled>Poner en la tele</button><button class="btn ghost" id="wpoff">Quitar mi fondo</button></div>
+              <div class="bar mt" id="wpbar" style="display:none"><i></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="card rise mt">
+          <h3>Salvapantallas</h3>
+          <p>Elige una plantilla lista o usa tus fotos o un mensaje.</p>
+          <div class="picks mt" id="savers">
+            <button class="pick" data-saver="reloj"><b>Reloj con luz</b><span>Reloj que se mueve sobre una luz suave</span></button>
+            <button class="pick" data-saver="minimal"><b>Minimalista</b><span>Solo la hora, tenue, sobre negro</span></button>
+            <button class="pick" data-saver="agujas"><b>Agujas</b><span>Reloj analógico</span></button>
+            <button class="pick" data-saver="fotos"><b>Mis fotos</b><span>Pase de hasta 30 fotos o GIF tuyos</span></button>
+            <button class="pick" data-saver="mensaje"><b>Mi mensaje</b><span>Un texto tuyo en grande</span></button>
+          </div>
+          <div id="svphotos" class="mt" hidden>
+            <div class="row"><button class="btn" id="svpick">Elegir fotos o GIF…</button><input type="file" id="svfile" accept="image/*" multiple hidden><span class="faint" id="svcount"></span></div>
+            <div class="thumbs mt" id="svthumbs"></div>
+            <label class="slide mt">Cambiar cada<input type="range" id="svsec" min="5" max="120" step="5" value="30"><output id="svsecv">30 s</output></label>
+            <label class="slide mt">Oscurecer<input type="range" id="svdim" min="0" max="80" value="15"><output id="svdimv">15 %</output></label>
+          </div>
+          <div id="svtextrow" class="mt" hidden><input class="field" id="svtext" maxlength="200" placeholder="Bienvenidos a casa" aria-label="Texto" style="width:100%"></div>
+          <div class="row mt" id="svopts">
+            <label class="check"><input type="checkbox" id="svclock" checked> Hora</label>
+            <label class="check"><input type="checkbox" id="svdate" checked> Fecha</label>
+            <label class="check" id="svcolorrow">Color <input type="color" id="svcolor" value="#ff3b5c"></label>
+          </div>
+          <div class="bar mt" id="svbar" style="display:none"><i></i></div>
+          <div class="row mt"><button class="btn primary" id="svsend">Usar en la tele</button><span class="faint">Se abre en la tele para que lo veas. Se cierra con cualquier tecla del mando.</span></div>
         </div>
       </section>
 

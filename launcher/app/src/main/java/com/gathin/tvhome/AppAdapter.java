@@ -667,6 +667,15 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return DockSlots.focusable(position, docked, emptySlots);
     }
 
+    boolean isEmptyAt(int position) {
+        return position < 0 || position >= items.size() || items.get(position).kind == Entry.EMPTY;
+    }
+
+    /** Opens the app as its tile would. */
+    void open(int position) {
+        if (!isEmptyAt(position)) launch(items.get(position));
+    }
+
     String labelAt(int position) {
         return position >= 0 && position < items.size() ? items.get(position).label : "";
     }

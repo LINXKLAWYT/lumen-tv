@@ -10,6 +10,7 @@ import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -194,7 +195,14 @@ public final class LauncherSettingsActivity extends Activity {
                 open(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
         refresh();
         if (config.launcherSettingsButton) reorderChoice.requestFocus();
-        else columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
+        else styleChoices[0].requestFocus();
+        // These three only shaped the old grid; the Home screens (HomeLayout) have their own sizes.
+        for (TextView[] choice : new TextView[][]{columnChoices, rowChoices, dockChoices}) {
+            LinearLayout row = (LinearLayout) choice[0].getParent();
+            ViewGroup list = (ViewGroup) row.getParent();
+            list.getChildAt(list.indexOfChild(row) - 1).setVisibility(View.GONE);
+            row.setVisibility(View.GONE);
+        }
     }
 
     private void reverseRow(TextView[] views) {

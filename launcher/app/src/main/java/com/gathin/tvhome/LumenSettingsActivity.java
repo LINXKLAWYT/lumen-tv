@@ -283,11 +283,55 @@ public final class LumenSettingsActivity extends Activity {
             };
             l.add(r);
         } else l.add(locked(R.string.ls_saver_after));
+        SaverConfig saver = SaverConfig.load(this);
+        Row look = row(R.string.ls_saver_look, getString(SaverConfig.labelOf(saver.template)));
+        look.ok = () -> {
+            List<String> ids = new ArrayList<>(), names = new ArrayList<>();
+            for (int i = 0; i < SaverConfig.IDS.length; i++) {
+                String id = SaverConfig.IDS[i];       // photos and message only once something was sent
+                if (!id.equals(SaverConfig.usable(id, !saver.photos.isEmpty(), !saver.text.isEmpty()))) continue;
+                ids.add(id);
+                names.add(getString(SaverConfig.LABELS[i]));
+            }
+            choose(R.string.ls_saver_look, names.toArray(new String[0]), ids.indexOf(saver.template), w ->
+                    getSharedPreferences(LumenStyle.PREFS, MODE_PRIVATE).edit().putString(SaverConfig.KEY, ids.get(w)).commit());
+        };
+        l.add(look);
         link(l, R.string.ls_saver_try, new Intent(this, ClockActivity.class));
         link(l, R.string.ls_power, sony("com.sony.dtv.settings.power.EcoActivity"));
     }
 
+    /** The picture sent from the desktop app: shown, or put aside without deleting it. */
+    private void picture(List<Row> l) {
+        java.io.File dir = Config.dir(this);
+        if (dir == null || !new java.io.File(dir, Config.WALLPAPER_NAME).isFile()) {
+            Row r = row(R.string.ls_picture_own, getString(R.string.ls_picture_none));
+            r.ok = () -> Toast.makeText(this, R.string.ls_picture_how, Toast.LENGTH_LONG).show();
+            l.add(r);
+            return;
+        }
+        android.content.SharedPreferences p = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        boolean on = !"none".equals(p.getString(Config.WALLPAPER_CHOICE_KEY, null));
+        l.add(toggle(R.string.ls_picture_own, on, () -> {
+            if (on) p.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").commit();
+            else p.edit().remove(Config.WALLPAPER_CHOICE_KEY).commit();
+            MainActivity.bumpRevision(this);
+        }));
+    }
+
     private void look(List<Row> l) {
+        HomeLayout shown = HomeLayout.current(this);
+        Row home = row(R.string.ls_home, getString(shown.label));
+        home.ok = () -> {
+            HomeLayout[] all = HomeLayout.values();
+            String[] names = new String[all.length];
+            for (int i = 0; i < all.length; i++) names[i] = getString(all[i].label);
+            choose(R.string.ls_home, names, shown.ordinal(), w -> {
+                HomeLayout.set(this, all[w]);
+                MainActivity.bumpRevision(this);
+            });
+        };
+        l.add(home);
         String current = LumenStyle.current(this);
         Row style = row(R.string.lumen_style_label, getString(LumenStyle.labelRes(current)));
         style.ok = () -> {
@@ -299,12 +343,11 @@ public final class LumenSettingsActivity extends Activity {
             }
             choose(R.string.lumen_style_label, names, at, w -> {
                 LumenStyle.set(this, LumenStyle.IDS[w]);
-                // Home rebuilds when it sees this count move.
-                android.content.SharedPreferences p = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
-                p.edit().putLong(Config.SETTINGS_REVISION_KEY, p.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).apply();
+                MainActivity.bumpRevision(this);
             });
         };
         l.add(style);
+        picture(l);
         link(l, R.string.ls_look_more, new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS));
         Row up = row(R.string.lumen_check_updates, getString(R.string.lumen_version, Updater.installedVersion(this)));
         up.ok = () -> Updater.checkNow(this);

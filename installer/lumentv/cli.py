@@ -12,7 +12,11 @@
   python -m lumentv --host 192.168.1.50 dock PKG...    the dock, in this order (4 to 7 apps)
   python -m lumentv --host 192.168.1.50 media          install or update Lumen Media, the player
   python -m lumentv --host 192.168.1.50 dns on|off     ad-blocking DNS
-  python -m lumentv --host 192.168.1.50 screensaver    use Lumen TV's clock
+  python -m lumentv --host 192.168.1.50 homescreen NAME       esfera, carrusel, rail, indice or cortina
+  python -m lumentv --host 192.168.1.50 wallpaper FILE|off    your own background (JPG, PNG, WebP or GIF)
+  python -m lumentv --host 192.168.1.50 saver TEMPLATE [...]  screensaver: reloj, minimal, agujas,
+                                                       fotos PICTURE..., or mensaje "TEXT"
+  python -m lumentv --host 192.168.1.50 screensaver    make Lumen TV's screensaver the TV's
   python -m lumentv --host 192.168.1.50 screen [FILE]  screenshot (PNG)
   python -m lumentv --host 192.168.1.50 key NAME...    press remote keys: up down left right ok back home ...
   python -m lumentv --host 192.168.1.50 text WORDS     type on the TV
@@ -58,6 +62,37 @@ def _keys(api, args):
     return {"ok": True, "data": {"pressed": list(args)}}
 
 
+def _b64(path):
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode("ascii")
+
+
+def _wallpaper(api, args):
+    if len(args) != 1:
+        return {"ok": False, "error": "Name one picture, or off."}
+    try:
+        return api.set_wallpaper(None if args[0] == "off" else _b64(args[0]))
+    except OSError as e:
+        return {"ok": False, "error": f"Cannot read {args[0]}: {e.strerror}"}
+
+
+def _saver(api, args):
+    template, rest = (args[0], args[1:]) if args else (None, [])
+    if template != "fotos":
+        return api.set_saver({"template": template, "text": " ".join(rest)})
+    try:
+        photos = [_b64(p) for p in rest]
+    except OSError as e:
+        return {"ok": False, "error": f"Cannot read {e.filename}: {e.strerror}"}
+    if photos:
+        r = api.saver_begin()
+        for i, p in enumerate(photos):
+            r = api.saver_photo(i, p) if r["ok"] else r
+        if not r["ok"]:
+            return r
+    return api.set_saver({"template": template}, bool(photos))      # none named: the ones already on the TV
+
+
 def _home(api, args, retire=False):
     r = api.make_home()
     if not r["ok"] or r["data"]["ok"]:
@@ -92,6 +127,9 @@ COMMANDS = {
     "dock": lambda api, a: api.push_dock(a, len(a)) if 4 <= len(a) <= 7 else {"ok": False, "error": "The dock takes 4 to 7 packages (see apps)."},
     "media": lambda api, a: api.install_media(),
     "dns": lambda api, a: api.dns(a[0] == "on") if a in (["on"], ["off"]) else {"ok": False, "error": "dns on, or dns off"},
+    "homescreen": lambda api, a: api.set_home_screen(a[0]) if len(a) == 1 else {"ok": False, "error": "Name one Home screen."},
+    "wallpaper": _wallpaper,
+    "saver": _saver,
     "screensaver": lambda api, a: api.screensaver(),
     "screen": _screen,
     "key": _keys,

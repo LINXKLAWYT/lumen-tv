@@ -124,6 +124,7 @@
   function enter(id) {
     if (id === "clean" && state.tv && !state.loaded.clean) loadClean();
     if (id === "launcher" && state.tv) loadLauncher();
+    if (id === "look" && state.tv) loadLook();
     if (id === "close" && state.tv) $("#chkhost").value = $("#chkhost").value || state.tv.host;
     if (id === "status") { loadSpecs(); statsLoop(); }
     if (id === "remote") { screenMsg("<span class='spin big'></span><span>Conectando con la pantalla…</span>"); liveLoop(); }
@@ -523,7 +524,145 @@
     });
   });
   $("#dnsoff").addEventListener("click", function () { busy(this, "Quitando…", function () { return api("dns", false).then(function () { toast("DNS en automático.", "ok"); }); }).catch(quiet); });
-  $("#dreambtn").addEventListener("click", function () { busy(this, "Aplicando…", function () { return api("screensaver").then(function () { toast("Salvapantallas: reloj de Lumen TV.", "ok"); }); }).catch(quiet); });
+  $("#dreambtn").addEventListener("click", function () { busy(this, "Aplicando…", function () { return api("screensaver").then(function () { toast("La tele usa ya el salvapantallas de Lumen TV.", "ok"); }); }).catch(quiet); });
+
+  /* ------------------------------------------------------------ look */
+  var W = 1920, H = 1080, MAXPHOTOS = 30, MAXGIF = 10 * 1024 * 1024, wpImage = null, photos = [], saver = "reloj";
+
+  function readImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        // A canvas would keep only the first frame of a GIF, so its file goes to the TV as it is.
+        if (file.type !== "image/gif") return resolve(img);
+        if (file.size > MAXGIF) { URL.revokeObjectURL(url); return reject(new Error("«" + file.name + "» pesa más de 10 MB. Elige un GIF más pequeño.")); }
+        var r = new FileReader();
+        r.onload = function () { img.gif = r.result; resolve(img); };
+        r.onerror = function () { reject(new Error("No puedo leer «" + file.name + "».")); };
+        r.readAsDataURL(file);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("No puedo abrir «" + file.name + "». Usa JPG, PNG, WebP o GIF.")); };
+      img.src = url;
+    });
+  }
+  /* Fills the TV's shape. whole: an upright photo stays entire, over a blurred copy of itself. */
+  function paint(canvas, img, dim, whole) {
+    var c = canvas.getContext("2d"), w = img.naturalWidth, h = img.naturalHeight;
+    function put(k) { c.drawImage(img, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); }
+    var cover = Math.max(W / w, H / h);
+    c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+    if (whole && w / h < 1.25) {
+      c.filter = "blur(40px) brightness(0.55)"; put(cover * 1.1); c.filter = "none";
+      put(Math.min(W / w, H / h));
+    } else put(cover);
+    if (dim) { c.fillStyle = "rgba(0,0,0," + dim / 100 + ")"; c.fillRect(0, 0, W, H); }
+  }
+  function jpeg(canvas) { return canvas.toDataURL("image/jpeg", 0.86); }
+
+  function loadLook() {
+    api("look_status").then(function (s) {
+      if (!wpImage) $("#wpstate").textContent = s.wallpaper ? "La tele tiene puesto un fondo tuyo. Elige otra imagen para cambiarlo." : "Elige una imagen y mira aquí cómo queda.";
+      $("#wpoff").disabled = !s.wallpaper;
+      state.tvPhotos = s.photos;
+      if (s.saver && !state.loaded.look) {
+        $("#svtext").value = s.saver.text || ""; $("#svclock").checked = s.saver.clock !== false; $("#svdate").checked = s.saver.date !== false;
+        $("#svcolor").value = s.saver.color || "#ff3b5c"; $("#svsec").value = s.saver.seconds || 30; $("#svdim").value = s.saver.dim || 0;
+        saver = s.saver.template || "reloj";
+      }
+      state.loaded.look = true;
+      showSaver();
+    }).catch(quiet);
+  }
+
+  $("#homes").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-home]"); if (!b) return;
+    api("set_home_screen", b.getAttribute("data-home")).then(function () {
+      $$("#homes .pick").forEach(function (x) { x.classList.toggle("on", x === b); });
+      toast("Pantalla cambiada a " + $("b", b).textContent + ". Mira la tele.", "ok");
+    }).catch(function (err) { toast(err.message, "err"); });
+  });
+
+  function drawWallpaper() {
+    $("#wpdimv").textContent = $("#wpdim").value + " %";
+    if (!wpImage) return;
+    var g = $("#wpgif"); g.hidden = !wpImage.gif;
+    if (wpImage.gif) { if (g.src !== wpImage.src) g.src = wpImage.src; g.style.filter = "brightness(" + (1 - $("#wpdim").value / 100) + ")"; }
+    else paint($("#wpcanvas"), wpImage, +$("#wpdim").value, false);
+  }
+  $("#wppick").addEventListener("click", function () { $("#wpfile").click(); });
+  $("#wpfile").addEventListener("change", function () {
+    var f = this.files[0]; this.value = "";
+    if (f) readImage(f).then(function (img) {
+      wpImage = img; drawWallpaper(); $("#wpsend").disabled = false;
+      $("#wpstate").textContent = img.gif ? "Se moverá en el Inicio (en Android 9 o más nuevo). Un GIF gasta algo más que una foto." : img.naturalWidth < 1280 ? "Esta imagen es pequeña (" + img.naturalWidth + " px de ancho) y puede verse borrosa." : "Así quedará en la tele.";
+    }).catch(function (e) { toast(e.message, "err"); });
+  });
+  $("#wpdim").addEventListener("input", drawWallpaper);
+  $("#wpsend").addEventListener("click", function () {
+    var bar = $("#wpbar"); bar.style.display = "block"; $("i", bar).style.width = "2%";
+    state.handlers.wallpaper = function (ev) { $("i", bar).style.width = Math.round(ev.value * 100 / Math.max(1, ev.total)) + "%"; };
+    busy(this, "Enviando…", function () {
+      return api("set_wallpaper", wpImage.gif || jpeg($("#wpcanvas")), wpImage.gif ? +$("#wpdim").value : 0).then(function () {
+        $("#wpoff").disabled = false; toast("Fondo puesto. Mira la tele.", "ok"); });
+    }).catch(quiet).finally(function () { bar.style.display = "none"; });
+  });
+  $("#wpoff").addEventListener("click", function () {
+    busy(this, "Quitando…", function () { return api("set_wallpaper", null).then(function () { toast("La tele vuelve al fondo del estilo.", "ok"); }); }).catch(quiet).finally(loadLook);
+  });
+
+  function showSaver() {
+    $$("#savers .pick").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-saver") === saver); });
+    $("#svphotos").hidden = saver !== "fotos";
+    $("#svtextrow").hidden = saver !== "fotos" && saver !== "mensaje";
+    $("#svtext").placeholder = saver === "fotos" ? "Texto sobre las fotos (opcional)" : "Bienvenidos a casa";
+    $("#svopts").hidden = saver === "reloj";
+    $("#svclock").parentNode.hidden = saver === "agujas";
+    $("#svcolorrow").hidden = saver !== "agujas" && saver !== "mensaje";
+    $("#svsecv").textContent = $("#svsec").value + " s"; $("#svdimv").textContent = $("#svdim").value + " %";
+    $("#svcount").textContent = photos.length ? photos.length + (photos.length === 1 ? " foto" : " fotos") :
+      state.tvPhotos ? "En la tele hay " + state.tvPhotos + ". Si no eliges otras, se quedan esas." : "Hasta " + MAXPHOTOS + " fotos.";
+    $("#svthumbs").innerHTML = "";
+    photos.forEach(function (p, i) {
+      var b = document.createElement("button"), img = document.createElement("img");
+      b.title = "Quitar esta foto"; img.src = p.src; img.alt = "Foto " + (i + 1);
+      b.addEventListener("click", function () { URL.revokeObjectURL(p.src); photos.splice(i, 1); showSaver(); });
+      b.appendChild(img); $("#svthumbs").appendChild(b);
+    });
+  }
+  $("#savers").addEventListener("click", function (e) { var b = e.target.closest("[data-saver]"); if (b) { saver = b.getAttribute("data-saver"); showSaver(); } });
+  ["#svsec", "#svdim"].forEach(function (s) { $(s).addEventListener("input", function () { $(s + "v").textContent = this.value + (s === "#svsec" ? " s" : " %"); }); });
+  $("#svpick").addEventListener("click", function () { $("#svfile").click(); });
+  $("#svfile").addEventListener("change", function () {
+    var files = Array.prototype.slice.call(this.files), room = MAXPHOTOS - photos.length; this.value = "";
+    if (files.length > room) toast("Caben " + MAXPHOTOS + " fotos: se añaden las primeras " + room + ".", "");
+    files.slice(0, room).reduce(function (p, f) {
+      return p.then(function () { return readImage(f).then(function (img) { photos.push(img); }, function (e) { toast(e.message, "err"); }); });
+    }, Promise.resolve()).then(showSaver);
+  });
+  $("#svsend").addEventListener("click", function () {
+    var cfg = { template: saver, text: saver === "fotos" || saver === "mensaje" ? $("#svtext").value : "", clock: $("#svclock").checked, date: $("#svdate").checked,
+                color: $("#svcolor").value, seconds: +$("#svsec").value, dim: +$("#svdim").value };
+    if (saver === "mensaje" && !cfg.text.trim()) return toast("Escribe el mensaje que quieres ver.", "err");
+    if (saver === "fotos" && !photos.length && !state.tvPhotos) return toast("Elige al menos una foto.", "err");
+    var send = saver === "fotos" ? photos.slice() : [], bar = $("#svbar"), canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    busy(this, "Enviando…", function () {
+      var p = Promise.resolve();
+      if (send.length) {
+        bar.style.display = "block"; $("i", bar).style.width = "2%";
+        p = send.reduce(function (q, img, i) {
+          return q.then(function () {
+            if (img.gif) return api("saver_photo", i, img.gif);
+            paint(canvas, img, 0, true); return api("saver_photo", i, jpeg(canvas)); })
+            .then(function () { $("i", bar).style.width = Math.round((i + 1) * 100 / send.length) + "%"; });
+        }, api("saver_begin"));
+      }
+      return p.then(function () { return api("set_saver", cfg, send.length > 0); }).then(function () {
+        if (send.length) state.tvPhotos = send.length;
+        toast("Salvapantallas puesto. Lo tienes en la tele.", "ok");
+      });
+    }).catch(quiet).finally(function () { bar.style.display = "none"; });
+  });
 
   /* ------------------------------------------------------------ restore */
   $("#restorebtn").addEventListener("click", function () {

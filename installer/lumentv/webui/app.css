@@ -380,3 +380,26 @@ header.topbar .sp { flex: 1; }
 .mytv .x { background: none; border: 0; color: var(--faint); cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 8px; }
 .mytv .x:hover { color: var(--text); background: var(--glass); }
 .mytv .acts { display: flex; gap: 6px; align-items: center; }
+
+/* ---------- look ---------- */
+[hidden] { display: none !important; }
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.pick { display: flex; flex-direction: column; gap: 4px; padding: 12px; text-align: left; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--glass); cursor: pointer; transition: background .2s var(--ease), border-color .2s var(--ease); }
+.pick:hover { background: var(--glass-2); }
+.pick:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pick.on { border-color: var(--accent); background: rgba(255,59,92,.12); }
+.pick span { color: var(--dim); font-size: 13px; line-height: 1.35; }
+.pick svg { width: 100%; border-radius: 8px; background: #000; margin-bottom: 6px; fill: #4a4a58; }
+.pick svg .a { fill: var(--accent); } .pick svg .b { fill: #22222b; }
+.screen169 > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.screen169 { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16/9; border-radius: 12px; border: 1px solid var(--line-2); background: #000; }
+.slide { display: flex; align-items: center; gap: 12px; color: var(--dim); }
+.slide input { flex: 1; min-width: 80px; accent-color: var(--accent); } .slide output { min-width: 48px; text-align: right; color: var(--text); }
+.check { display: inline-flex; align-items: center; gap: 8px; } .check input { accent-color: var(--accent); }
+.check input[type=color] { width: 40px; height: 28px; padding: 0; border: 0; background: none; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.thumbs button { position: relative; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #000; cursor: pointer; aspect-ratio: 16/9; }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumbs button::after { content: "Quitar"; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.65); opacity: 0; transition: opacity .15s; font-size: 13px; }
+.thumbs button:hover::after, .thumbs button:focus-visible::after { opacity: 1; }

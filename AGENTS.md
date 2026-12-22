@@ -19,7 +19,7 @@ You need a terminal on a computer in the same network as the TV. `--json` prints
 
 Rules that are not negotiable:
 
-- **Ask the owner before every change**: `clean`, `install`, `home`, `dock`, `media`, `dns`, `screensaver`, `enable`,
+- **Ask the owner before every change**: `clean`, `install`, `home`, `dock`, `media`, `dns`, `screensaver`, `homescreen`, `wallpaper`, `saver`, `enable`,
   `restore`, `reboot-check`. Reading (`find`, `probe`, `backup`, `suggest`, `apps`, `status`, `screen`, `portcheck`) needs no question.
 - **No adb, `pm` or `settings` commands of your own.** The tool refuses what could stop a TV from booting or take its inputs
   away; a package it keeps stays kept. Never edit `safety.py` to get past it.

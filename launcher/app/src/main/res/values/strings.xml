@@ -228,7 +228,7 @@
     <string name="ls_power">Power saving and timers</string>
     <string name="ls_min">%1$d min</string>
     <string name="ls_hours">%1$d h</string>
-    <string name="ls_look_more">Columns, background and clock</string>
+    <string name="ls_look_more">Clock, animations and more</string>
     <string name="ls_remotes">Bluetooth and accessories</string>
     <string name="ls_language">Language</string>
     <string name="ls_date">Date and time</string>
@@ -239,4 +239,19 @@
     <string name="ls_locked">Unlocked from the desktop app</string>
     <string name="ls_locked_long">Open Lumen TV on the computer, connect and choose Launcher > Reinstall: that gives Lumen the permission.</string>
     <string name="ls_accessibility">Accessibility</string>
+    <string name="home_esfera">Sphere</string>
+    <string name="home_carrusel">Carousel</string>
+    <string name="home_rail">Rail</string>
+    <string name="home_indice">Index</string>
+    <string name="home_cortina">Curtain</string>
+    <string name="ls_home">Home screen</string>
+    <string name="ls_picture_own">Your own background</string>
+    <string name="ls_picture_none">None</string>
+    <string name="ls_picture_how">Send a picture from the Lumen TV app on your computer: Launcher › Background</string>
+    <string name="saver_light">Clock with light</string>
+    <string name="saver_minimal">Minimal</string>
+    <string name="saver_hands">Clock hands</string>
+    <string name="saver_photos">My photos</string>
+    <string name="saver_message">My message</string>
+    <string name="ls_saver_look">Screensaver look</string>
 </resources>
