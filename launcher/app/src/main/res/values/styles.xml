@@ -53,4 +53,11 @@
         <item name="android:layout_marginEnd">10dp</item>
         <item name="android:gravity">center</item>
     </style>
+    <!-- Lumen TV: the choice lists of Lumen settings. -->
+    <style name="LumenDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#FF3B5C</item>
+        <item name="android:colorControlHighlight">#59FF3B5C</item>
+        <item name="android:windowBackground">@drawable/lumen_dialog</item>
+        <item name="android:fontFamily">@font/outfit_regular</item>
+    </style>
 </resources>

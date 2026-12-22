@@ -199,3 +199,19 @@ footer a { color: var(--dim); }
 /* First section of a sub-page: no top rule, a page title instead of a section title. */
 section.first { border-top: 0; padding-top: 64px; }
 section.first h1 { font-size: clamp(36px, 4.6vw, 56px); margin-top: 0; }
+
+/* AI mode: the prompt and its copy button */
+.prompt-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin-top: 28px; }
+.prompt-bar .tabs { margin: 0; }
+.prompt-bar .btn { font: inherit; font-weight: 600; cursor: pointer; }
+.prompt {
+  color-scheme: dark;
+  margin: 14px 0 0; padding: 22px 24px; max-height: 460px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  font: 14px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; color: #d6d6e0;
+}
+.prompt:focus-visible, .prompt-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 760px) {
+  header.top .wrap { height: auto; flex-wrap: wrap; gap: 8px 18px; padding-top: 12px; padding-bottom: 12px; }
+  nav.links { margin-left: 0; flex-wrap: wrap; gap: 6px 16px; }
+}

@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lumen TV: hand a downloaded update to Android's installer, which asks the owner to confirm. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Lumen TV: key sounds and the screensaver's delay in Lumen settings; allowed by the desktop app (appops). -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Needed since Android 10 to read the Wi-Fi network name for the network pill. Never requested at
          runtime: build-and-install grants it with pm grant, so lint's Android 12 "ask for COARSE with
@@ -113,6 +116,13 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Lumen TV: its own Settings, which the Settings button of Home opens. -->
+        <activity
+            android:name=".LumenSettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape" />
 
         <!-- Lumen TV: the TV's specs and live memory, storage, core speeds and temperature. -->
         <activity

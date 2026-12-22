@@ -1,75 +1,183 @@
-"""Lumen TV Installer from a terminal: the same steps as the window.
+"""Lumen TV from a terminal: everything the app does, for people and for AI agents.
 
-  lumentv --host 192.168.1.50 probe
-  lumentv --host 192.168.1.50 backup
-  lumentv --host 192.168.1.50 suggest                  print the proposed list (nothing changes)
-  lumentv --host 192.168.1.50 clean pkg1 pkg2 …        disable these, with every safety check
-  lumentv --host 192.168.1.50 install [file.apk]       latest from GitHub, or a local APK
-  lumentv --host 192.168.1.50 home                     make Lumen TV Home and retire the stock launcher
-  lumentv --host 192.168.1.50 dns on|off
-  lumentv --host 192.168.1.50 restore
-  lumentv --host 192.168.1.50 portcheck [port]
-  lumentv find                                         TVs with network ADB open on this machine's networks
+  python -m lumentv find                               TVs with network ADB open on this network
+  python -m lumentv --host 192.168.1.50 probe          connect and describe the TV
+  python -m lumentv --host 192.168.1.50 backup         save its settings on this computer (needed before clean)
+  python -m lumentv --host 192.168.1.50 suggest        what could be turned off, and why (changes nothing)
+  python -m lumentv --host 192.168.1.50 clean PKG...   turn these packages off, with every safety check
+  python -m lumentv --host 192.168.1.50 reboot-check   restart the TV and see whether they stayed off
+  python -m lumentv --host 192.168.1.50 install [APK]  install or update the Lumen TV launcher
+  python -m lumentv --host 192.168.1.50 home [--retire-stock]   make it Home
+  python -m lumentv --host 192.168.1.50 apps           apps that can go in the dock
+  python -m lumentv --host 192.168.1.50 dock PKG...    the dock, in this order (4 to 7 apps)
+  python -m lumentv --host 192.168.1.50 media          install or update Lumen Media, the player
+  python -m lumentv --host 192.168.1.50 dns on|off     ad-blocking DNS
+  python -m lumentv --host 192.168.1.50 screensaver    use Lumen TV's clock
+  python -m lumentv --host 192.168.1.50 screen [FILE]  screenshot (PNG)
+  python -m lumentv --host 192.168.1.50 key NAME...    press remote keys: up down left right ok back home ...
+  python -m lumentv --host 192.168.1.50 text WORDS     type on the TV
+  python -m lumentv --host 192.168.1.50 status         specs and live use
+  python -m lumentv --host 192.168.1.50 enable PKG     turn one package back on
+  python -m lumentv --host 192.168.1.50 restore        undo everything Lumen TV changed
+  python -m lumentv --host 192.168.1.50 portcheck      is network ADB closed?
+  python -m lumentv saved                              TVs this computer knows
+
+--json prints one JSON object, {"ok": true, "data": ...} or {"ok": false, "error": "..."}, and sends the log to
+stderr. Exit status: 0 done, 1 it failed or the TV refused, 2 wrong command line. Without --host, the only saved TV
+is used.
 """
 import argparse
+import base64
+import json
+import os
 import sys
+import time
 
-from . import catalog, core
-from .adbconn import TV, TvError, find_tvs
+
+def _screen(api, args):
+    r = api.screen()
+    if not r["ok"]:
+        return r
+    if r["data"] is None:
+        return {"ok": True, "data": {"file": None, "note": "The TV does not let this picture be captured (HDMI, live TV, protected video)."}}
+    path = os.path.abspath(args[0] if args else "lumentv-screen.png")
+    with open(path, "wb") as f:
+        f.write(base64.b64decode(r["data"].split(",", 1)[1]))
+    return {"ok": True, "data": {"file": path}}
+
+
+def _keys(api, args):
+    unknown = [k for k in args if k not in api.KEYS]
+    if unknown or not args:
+        return {"ok": False, "error": f"Unknown key: {', '.join(unknown) or '(none)'}. Keys: {' '.join(sorted(api.KEYS))}"}
+    for k in args:
+        r = api.key(k)
+        if not r["ok"]:
+            return r
+        time.sleep(0.25)
+    return {"ok": True, "data": {"pressed": list(args)}}
+
+
+def _home(api, args, retire=False):
+    r = api.make_home()
+    if not r["ok"] or r["data"]["ok"]:
+        return r
+    if retire:
+        done = api.take_home()
+        return {"ok": True, "data": {"ok": True, "disabled": done["data"]["disabled"]}} if done["ok"] else done
+    r["data"]["next"] = ("This TV gives priority to its own Home. With the owner's agreement run: home --retire-stock "
+                         "(it turns the stock Home off, checks that Lumen TV opens, and undoes it at once if not).")
+    return r
+
+
+def _status(api, args):
+    info = api.system_info()
+    if not info["ok"]:
+        return info
+    api.system_live()          # the processor's load needs two readings
+    time.sleep(1)
+    live = api.system_live()
+    return {"ok": True, "data": {"specs": info["data"], "live": live.get("data")}}
+
+
+COMMANDS = {
+    "probe": lambda api, a: api.status(),
+    "backup": lambda api, a: api.backup(),
+    "suggest": lambda api, a: api.suggestions(),
+    "clean": lambda api, a: api.clean(a) if a else {"ok": False, "error": "Name the packages to turn off (see suggest)."},
+    "reboot-check": lambda api, a: api.reboot_check(),
+    "install": lambda api, a: api.install_lumen(a[0] if a else None),
+    "home": _home,
+    "apps": lambda api, a: api.dock_candidates(),
+    "dock": lambda api, a: api.push_dock(a, len(a)) if 4 <= len(a) <= 7 else {"ok": False, "error": "The dock takes 4 to 7 packages (see apps)."},
+    "media": lambda api, a: api.install_media(),
+    "dns": lambda api, a: api.dns(a[0] == "on") if a in (["on"], ["off"]) else {"ok": False, "error": "dns on, or dns off"},
+    "screensaver": lambda api, a: api.screensaver(),
+    "screen": _screen,
+    "key": _keys,
+    "text": lambda api, a: api.text(" ".join(a)),
+    "status": _status,
+    "enable": lambda api, a: api.enable(a[0]) if len(a) == 1 else {"ok": False, "error": "Name one package."},
+    "restore": lambda api, a: api.restore(),
+}
+ALONE = ("find", "saved", "portcheck", "gui")
+
+
+def _show(command, data):
+    """The human version of an answer."""
+    if command == "suggest":
+        print(f"Lista: {data['list'] or 'hecha a partir de todas las teles probadas'}")
+        for r in data["rows"]:
+            print(f"{'[x]' if r['checked'] else '[ ]'} {r['name']:<46} {r['pkg']}\n      {r['desc'] or r['why'] or r['reason']}")
+    elif command == "apps":
+        for a in data["apps"]:
+            print(f"{a['name']:<28} {a['pkg']}")
+    elif command == "find":
+        print("\n".join(data["tvs"]) or "Ninguna tele responde en el puerto 5555.")
+    elif data is not None:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="lumentv", description="Lumen TV Installer (terminal)")
-    ap.add_argument("--host")
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(prog="lumentv", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--host", help="the TV's address")
     ap.add_argument("--port", type=int, default=5555)
-    ap.add_argument("cmd", choices=["find", "probe", "backup", "suggest", "clean", "install", "home", "dns",
-                                    "restore", "portcheck", "gui"])
+    ap.add_argument("--json", action="store_true", help="one JSON object on stdout, the log on stderr")
+    ap.add_argument("--retire-stock", action="store_true", help="with home: also turn the TV's own Home off")
+    ap.add_argument("cmd", choices=[*ALONE, *COMMANDS], metavar="command")
     ap.add_argument("args", nargs="*")
     a = ap.parse_args(argv)
-    log = print
+
+    if a.cmd == "gui":
+        from .gui import main as gui
+        return gui()
+
+    from . import core, devices
+    from .adbconn import find_tvs
+    from .webapp import Api
+
+    def emit(ev):
+        if ev.get("type") == "log":
+            print(ev["text"], file=sys.stderr, flush=True)
+
     try:
-        if a.cmd == "gui":
-            from .gui import main as gui
-            return gui()
         if a.cmd == "find":
-            for h in find_tvs():
-                print(h)
-            return 0
-        if not a.host:
-            ap.error("--host is required")
-        if a.cmd == "portcheck":
-            state = core.adb_closed(a.host, int(a.args[0]) if a.args else a.port)
-            print({"refused": "closed (connection refused)", "open": "OPEN", "timeout": "no answer: proves nothing"}[state])
-            return 0 if state == "refused" else 1
-        tv = TV(a.host, a.port).connect()
-        p = core.probe(tv)
-        log(core.describe(p))
-        if a.cmd == "backup":
-            core.backup(tv, p, log)
-        elif a.cmd == "suggest":
-            m = catalog.match(p)
-            best = m[0][1] if m else None
-            log(f"List: {best.title if best else 'built from every tested TV'}")
-            for r in catalog.suggest(p["installed"] - p["disabled"], p["user_apps"], best):
-                log(f"{'[x]' if r['checked'] else '[ ]'} {r['pkg']:<55} {r['why']}")
-        elif a.cmd == "clean":
-            done, kept = core.disable(tv, p, a.args, log)
-            core.settle(tv, log)
-        elif a.cmd == "install":
-            apk = a.args[0] if a.args else core.download_latest(log)[0]
-            core.install_lumen(tv, p, apk, log)
-        elif a.cmd == "home":
-            if core.make_home(tv, p, log):
-                core.take_home(tv, core.probe(tv), log)
-        elif a.cmd == "dns":
-            core.set_dns(tv, p, (a.args or ["on"])[0] == "on", log)
-        elif a.cmd == "restore":
-            core.restore(tv, p, log)
-        tv.close()
-        return 0
-    except TvError as e:
-        print(f"ERROR: {e}", file=sys.stderr)
+            res = {"ok": True, "data": {"tvs": find_tvs()}}
+        elif a.cmd == "saved":
+            res = Api(emit).saved_tvs()
+        else:
+            host = a.host
+            if not host:
+                known = devices.load()
+                if len(known) != 1:
+                    ap.error("--host is needed: " + ("no TV is saved yet" if not known else "more than one TV is saved"))
+                host = known[0]["host"]
+            if a.cmd == "portcheck":
+                state = core.adb_closed(host, int(a.args[0]) if a.args else a.port)
+                closed = state == "refused"
+                res = {"ok": True, "data": {"closed": closed, "state": state, "note": {
+                    "refused": "Closed: the TV refuses the connection.", "open": "Still open: debugging is on.",
+                    "timeout": "No answer, which proves nothing: turn the TV on and check again."}[state]}}
+            else:
+                api = Api(emit)
+                res = api.connect(host, a.port)
+                if res["ok"]:
+                    fn = COMMANDS[a.cmd]
+                    res = fn(api, a.args, a.retire_stock) if a.cmd == "home" else fn(api, a.args)
+                    api.disconnect()
+    except KeyboardInterrupt:
         return 1
+
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False))
+    elif res["ok"]:
+        _show(a.cmd, res["data"])
+    elif res["error"]:
+        print(f"ERROR: {res['error']}", file=sys.stderr)
+    return 0 if res["ok"] else 1
 
 
 if __name__ == "__main__":

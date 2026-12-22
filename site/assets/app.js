@@ -71,6 +71,35 @@
     show("cristal");
   }
 
+  function prompt() {
+    var box = document.getElementById("prompt"), copy = document.getElementById("copyprompt");
+    if (!box || !copy) return;
+    var texts = {}, lang = "es", labels = { es: ["Copiar el prompt", "Copiado ✓"], en: ["Copy the prompt", "Copied ✓"] };
+    function show(l) {
+      lang = l; box.lang = l; copy.textContent = labels[l][0];
+      document.querySelectorAll("[data-lang]").forEach(function (b) {
+        var on = b.getAttribute("data-lang") === l;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      });
+      if (texts[l]) { box.textContent = texts[l]; box.scrollTop = 0; return; }
+      fetch("prompts/" + l + ".txt?v=5").then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (t) { texts[l] = t.trim(); if (lang === l) { box.textContent = texts[l]; box.scrollTop = 0; } })
+        .catch(function () { box.textContent = location.href.replace(/[^/]*$/, "") + "prompts/" + l + ".txt"; });
+    }
+    document.querySelectorAll("[data-lang]").forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-lang")); }); });
+    copy.addEventListener("click", function () {
+      var l = lang;
+      function done() { copy.textContent = labels[l][1]; setTimeout(function () { copy.textContent = labels[lang][0]; }, 2200); }
+      function byHand() {      // no clipboard permission: select it, so Ctrl+C works
+        var r = document.createRange(); r.selectNodeContents(box);
+        var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        if (document.execCommand("copy")) done();
+      }
+      if (navigator.clipboard) navigator.clipboard.writeText(box.textContent).then(done, byHand); else byHand();
+    });
+    show((navigator.language || "es").toLowerCase().indexOf("es") === 0 ? "es" : "en");
+  }
+
   function nav() {
     var here = location.pathname.split("/").pop() || "index.html";
     document.querySelectorAll("nav.links a").forEach(function (a) {
@@ -78,5 +107,5 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { downloads(); styles(); nav(); });
+  document.addEventListener("DOMContentLoaded", function () { downloads(); styles(); prompt(); nav(); });
 })();

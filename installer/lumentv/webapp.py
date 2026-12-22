@@ -545,7 +545,8 @@ class Api:
         """Open a Lumen TV screen on the TV: its launcher settings or its TV status screen."""
         def work():
             self._need_tv()
-            action = {"settings": "com.gathin.tvhome.action.LAUNCHER_SETTINGS",
+            action = {"settings": "io.github.linxklawyt.lumentv.action.SETTINGS",
+                      "look": "com.gathin.tvhome.action.LAUNCHER_SETTINGS",
                       "status": "io.github.linxklawyt.lumentv.action.STATUS"}.get(str(what))
             if not action:
                 raise TvError("Pantalla desconocida.")
@@ -595,7 +596,7 @@ class Api:
     def enable(self, pkg):
         def work():
             self._need_tv()
-            out = core.enable(self._tv, str(pkg).strip())
+            out = core.enable(self._tv, str(pkg).strip(), self._probe)
             self._log(out)
             return out
         return self._run(work)

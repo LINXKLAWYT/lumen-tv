@@ -9,7 +9,7 @@ Lumen TV son tres piezas:
 | | Qué es |
 |---|---|
 | **App Lumen TV** (ordenador) | Para Windows (con instalador) y Linux. Se conecta a la TV por la red y, paso a paso y sin saber nada técnico: hace una copia de seguridad, desactiva el rastreo, la publicidad y las apps preinstaladas que no usas, instala el launcher y lo deja como Inicio. Todo se puede deshacer, y la app se actualiza sola. |
-| **Lumen TV (launcher)** | La pantalla de Inicio: fondo negro, dock de apps abajo, reloj grande, botones de Entradas, Wi-Fi y Ajustes, y tres estilos (**Cristal**, **Neón** y **Cine**). Una vez al día mira si hay versión nueva en GitHub y te ofrece instalarla con un clic del mando. |
+| **Lumen TV (launcher)** | La pantalla de Inicio: fondo negro, dock de apps abajo, reloj grande, botones de Entradas, Wi-Fi y Ajustes, y tres estilos (**Cristal**, **Neón** y **Cine**). Incluye sus propios **Ajustes** (sonido, imagen, red, bloqueo de anuncios, apps, salvapantallas y sistema), que abren los de la tele cuando hace falta. Una vez al día mira si hay versión nueva en GitHub y te ofrece instalarla con un clic del mando. |
 | **Lumen Media** (reproductor) | Vídeos, fotos y música de un USB o de la propia tele: subtítulos (`.srt`, `.vtt`, `.ass` y los internos), varios audios, velocidad, «Seguir viendo» y presentación de fotos. App aparte y opcional; se instala desde la app del ordenador, en *Launcher*, y se actualiza sola. |
 
 Funciona en Android TV y Google TV con Android 8.0 o superior (la limpieza también en versiones anteriores).
@@ -43,10 +43,23 @@ la bloquea al principio, mira [Preguntas](https://linxklawyt.github.io/lumen-tv/
 La guía completa, con Google TV, problemas y soluciones, está en **[docs/GUIA.md](docs/GUIA.md)** y dentro del
 programa, en la pestaña *Guía*.
 
+## Que lo haga una IA
+
+¿Usas Claude Code, Codex, Gemini CLI, Cursor o algo parecido? Copia el prompt en
+**[español](site/prompts/es.txt)** o **[English](site/prompts/en.txt)** (también en la
+[web](https://linxklawyt.github.io/lumen-tv/ia.html)) y pégaselo. Usa la versión de terminal, que es el mismo motor de la
+app con las mismas protecciones, y te pregunta antes de cada cambio:
+
+```bash
+cd installer && python -m lumentv --json --host 192.168.1.50 probe
+```
+
+Las reglas para agentes están en [AGENTS.md](AGENTS.md).
+
 ## Seguridad
 
 - **Nunca se desinstala nada**: se desactiva, y la pestaña *Restaurar* lo devuelve todo como estaba.
-- El instalador **se niega** a tocar el núcleo de Android, Play Store y Play Services, el teclado, el mando, el
+- La app **se niega** a tocar el núcleo de Android, Play Store y Play Services, el teclado, el mando, el
   Bluetooth, las entradas HDMI y el sintonizador, y los menús de fábrica. Las reglas vienen de televisores reales que
   dejaron de arrancar o perdieron las entradas.
 - El launcher de serie solo se desactiva cuando Lumen TV ya es Inicio. Si al pulsar Inicio no aparece Lumen, se

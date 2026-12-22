@@ -218,8 +218,17 @@ def _home_component(tv, pkg):
     return ""
 
 
-def enable(tv, pkg):
-    return tv.sh(f"pm enable {pkg}").strip()
+def enable(tv, pkg, p=None):
+    if not re.fullmatch(r"[A-Za-z][\w.]*", pkg):
+        raise TvError(f"«{pkg}» no es un nombre de paquete.")
+    out = tv.sh(f"pm enable {pkg}").strip()
+    if p and "new state: enabled" in out:       # so the restart check does not report it as one that came back
+        rec = load_record(p)
+        if pkg in rec["disabled"]:
+            rec["disabled"].remove(pkg)
+            rec["before"].pop(pkg, None)
+            save_record(p, rec)
+    return out
 
 
 # ---------------------------------------------------------------- launcher
@@ -264,6 +273,9 @@ def install_lumen(tv, p, apk, log, progress=None):
     # Lets the launcher install its own updates; shows the Wi-Fi name; faster start.
     tv.sh(f"appops set {LUMEN_PKG} REQUEST_INSTALL_PACKAGES allow")
     tv.sh(f"pm grant {LUMEN_PKG} android.permission.ACCESS_FINE_LOCATION")
+    # Lumen settings on the TV: ad-blocking DNS, screensaver and animations; key sounds and the screensaver's delay.
+    tv.sh(f"pm grant {LUMEN_PKG} android.permission.WRITE_SECURE_SETTINGS")
+    tv.sh(f"appops set {LUMEN_PKG} WRITE_SETTINGS allow")
     tv.sh(f"cmd package compile -m speed -f {LUMEN_PKG}", timeout=300)
     log(f"Lumen TV {installed_version(tv)} instalado.")
 

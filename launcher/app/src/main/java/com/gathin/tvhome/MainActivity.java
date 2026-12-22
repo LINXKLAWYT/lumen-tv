@@ -863,7 +863,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
             // settings_button_panel: the on-screen button opens the same quick panel as settings_key_panel's keys.
             else if (buttonPanel) open(new Intent(this, QuickSettingsActivity.class));
-            else open(systemIntent(Settings.ACTION_SETTINGS));
+            // Lumen TV: its own Settings, with every screen of the TV's Settings one step away.
+            else open(new Intent(this, LumenSettingsActivity.class));
         });
         btnReorder = findViewById(R.id.btnReorder);
         btnReorder.setOnClickListener(v -> toggleReorder());
@@ -1078,7 +1079,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Lumen TV: the desktop app opens the TV status screen with this action (am start -a ... -n Home). */
     static final String ACTION_STATUS = "io.github.linxklawyt.lumentv.action.STATUS";
 
+    static final String ACTION_SETTINGS_LUMEN = "io.github.linxklawyt.lumentv.action.SETTINGS";
+
     private boolean openLauncherSettingsIfAsked(Intent intent) {
+        if (intent != null && ACTION_SETTINGS_LUMEN.equals(intent.getAction())) {
+            setIntent(new Intent(Intent.ACTION_MAIN));
+            startActivity(new Intent(this, LumenSettingsActivity.class));
+            return true;
+        }
         if (intent != null && ACTION_STATUS.equals(intent.getAction())) {
             setIntent(new Intent(Intent.ACTION_MAIN));
             startActivity(new Intent(this, SystemInfoActivity.class));

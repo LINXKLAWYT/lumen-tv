@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Que lo haga una IA · Lumen TV</title>
+  <meta name="description" content="Copia el prompt, en español o inglés, y deja que una IA limpie tu Android TV e instale Lumen TV por ti, preguntándote antes de cada cambio.">
+  <meta name="theme-color" content="#07070b">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+  <link rel="stylesheet" href="assets/style.css?v=5">
+  <script src="assets/app.js?v=5" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span> Lumen TV</a>
+    <nav class="links">
+      <a href="index.html">Inicio</a>
+      <a href="estilos.html">Estilos</a>
+      <a href="descargar.html">Descargar</a>
+      <a href="guia.html">Guía</a>
+      <a href="ia.html">Con IA</a>
+      <a href="faq.html">Preguntas</a>
+      <a class="hide-sm" href="https://github.com/LINXKLAWYT/lumen-tv">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <div class="wrap">
+    <div class="eyebrow">Modo IA · AI mode</div>
+    <h1>Que lo haga una IA por ti</h1>
+    <p class="lead">Copia este texto, pégaselo a tu asistente y él se encarga: encuentra la tele, la limpia, instala Lumen TV
+      y te pregunta antes de cada cambio.</p>
+
+    <div class="prompt-bar">
+      <div class="tabs" role="group" aria-label="Idioma del prompt">
+        <button type="button" data-lang="es" class="on" aria-pressed="true">Español</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
+      </div>
+      <button type="button" class="btn primary" id="copyprompt">Copiar el prompt</button>
+    </div>
+    <pre class="prompt" id="prompt" tabindex="0" lang="es">Cargando… Si no aparece, ábrelo aquí: prompts/es.txt</pre>
+    <p class="meta">Texto suelto: <a href="prompts/es.txt">español</a> · <a href="prompts/en.txt">English</a></p>
+
+    <h2>Qué necesitas</h2>
+    <ul>
+      <li><b>Una IA que pueda usar la terminal de tu ordenador</b>: Claude Code, Codex, Gemini CLI, Cursor y similares.
+        Un chat en una página web no puede llegar a tu tele.</li>
+      <li>El ordenador y la tele en la misma red.</li>
+      <li>Python 3.10 o más nuevo y Git. Si faltan, la IA te dirá cómo instalarlos.</li>
+    </ul>
+
+    <h2>Qué hará</h2>
+    <ol>
+      <li>Te guía para activar la depuración en la tele y se conecta.</li>
+      <li>Hace una copia de seguridad.</li>
+      <li>Te enseña qué sobra, por su nombre, y te pregunta qué usáis en casa.</li>
+      <li>Desactiva solo lo que apruebes.</li>
+      <li>Instala Lumen TV, lo pone como Inicio y prepara el dock con tus apps.</li>
+      <li>Te ayuda a cerrar la depuración y comprueba que queda cerrada.</li>
+    </ol>
+    <div class="note ok">La IA usa el mismo motor que la app, con sus protecciones: no puede desactivar con él lo que la tele
+      necesita para arrancar, y <code>restore</code> lo deshace todo.</div>
+    <div class="note">Una IA puede equivocarse. Lee lo que te propone antes de decir que sí, y no la dejes trabajar sin
+      supervisión en la tele.</div>
+
+    <h2>In English</h2>
+    <p>Pick <b>English</b> above, copy the prompt and paste it into an AI agent that can use your computer's terminal (Claude
+      Code, Codex, Gemini CLI, Cursor…). It finds your TV, backs it up, shows you what can go, installs Lumen TV and asks
+      before every change.</p>
+
+    <h2>¿Prefieres hacerlo tú?</h2>
+    <p><a href="descargar.html">Descarga la app</a> y sigue la <a href="guia.html">guía</a>: son los mismos pasos, con botones.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 LINXKLAWYT · Lumen TV (MIT)</span>
+    <span><a href="guia.html">Guía</a> · <a href="https://github.com/LINXKLAWYT/lumen-tv">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
